@@ -1,0 +1,82 @@
+"""Command line. Every command except `list` is generated from an operation."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from pdftoolkit.core import deps
+from pdftoolkit.core.base import Operation, ToolkitError
+from pdftoolkit.core.registry import load_operations
+
+
+def main(argv: list[str] | None = None) -> int:
+    operations = load_operations()
+    args = vars(build_parser(operations).parse_args(argv))
+    command = args.pop("command")
+    if command == "list":
+        print_operations(operations)
+        return 0
+
+    inputs = args.pop("inputs")
+    output_dir = args.pop("output_dir")
+    try:
+        result = operations[command].execute(inputs, args, output_dir, show_progress)
+    except (ToolkitError, OSError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("Cancelled.", file=sys.stderr)
+        return 130
+    for path in result.outputs:
+        print(f"Created {path}")
+    if result.message:
+        print(result.message)
+    return 0
+
+
+def build_parser(operations: dict[str, Operation]) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="pdftoolkit", description="Local PDF toolkit")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="command")
+    commands.add_parser("list", help="Show all operations and whether they are available.")
+    for operation in operations.values():
+        command = commands.add_parser(
+            operation.id, help=operation.description, description=operation.description
+        )
+        command.add_argument(
+            "inputs", nargs="+", type=Path, metavar="file", help=f"{operation.input_kind.value} file"
+        )
+        command.add_argument(
+            "-o", "--output-dir", type=Path, help="Output folder (default: next to the first file)"
+        )
+        for param in operation.params:
+            add_option(command, param)
+    return parser
+
+
+def add_option(command: argparse.ArgumentParser, param) -> None:
+    # Values stay as text here: Param.parse checks them, the same way as for the GUI.
+    text = param.help if param.default is None else f"{param.help} (default: {param.default})"
+    options = {"dest": param.name, "help": text.replace("%", "%%"), "required": param.required}
+    if param.kind == "bool":
+        options["action"] = argparse.BooleanOptionalAction
+    elif param.kind == "choice":
+        options["choices"] = param.choices
+    command.add_argument(f"--{param.name.replace('_', '-')}", **options)
+
+
+def print_operations(operations: dict[str, Operation]) -> None:
+    for operation in operations.values():
+        missing = deps.missing(operation.requires)
+        status = "unavailable" if missing else "available"
+        print(f"{operation.id:<16}{status:<13}{operation.description}")
+        for dep in missing:
+            print(f"{'':<16}{dep.hint}")
+
+
+def show_progress(fraction: float, message: str) -> None:
+    if sys.stderr.isatty():
+        print(f"{fraction:>4.0%}  {message}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
