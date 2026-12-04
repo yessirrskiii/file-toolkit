@@ -1,0 +1,155 @@
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPainter, QPalette
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from pdftoolkit.core.base import Operation, Param
+from pdftoolkit.ui.page_order import PageOrder
+
+
+def muted_label(text: str = "") -> QLabel:
+    label = QLabel(text)
+    label.setWordWrap(True)
+    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+    return label
+
+
+class FileList(QListWidget):
+    """The chosen files. Drop files to add them, drag rows to change the order."""
+
+    dropped = Signal(list)  # paths from outside the app
+    changed = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.hint = ""
+        self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        for signal in (
+            self.model().rowsInserted,
+            self.model().rowsRemoved,
+            self.model().rowsMoved,
+            self.model().modelReset,
+        ):
+            signal.connect(self.changed)
+
+    def paths(self) -> list[Path]:
+        return [Path(self.item(row).data(Qt.ItemDataRole.UserRole)) for row in range(self.count())]
+
+    def add(self, path: Path) -> None:
+        item = QListWidgetItem(path.name)
+        item.setData(Qt.ItemDataRole.UserRole, str(path))
+        item.setToolTip(str(path))
+        item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDropEnabled)  # drop between rows, not on them
+        self.addItem(item)
+
+    def remove_selected(self) -> None:
+        for item in self.selectedItems():
+            self.takeItem(self.row(item))
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Delete:
+            self.remove_selected()
+        else:
+            super().keyPressEvent(event)
+
+    def dragEnterEvent(self, event) -> None:
+        self._accept_files(event) or super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event) -> None:
+        self._accept_files(event) or super().dragMoveEvent(event)
+
+    def dropEvent(self, event) -> None:
+        if self._accept_files(event):
+            urls = event.mimeData().urls()
+            self.dropped.emit([Path(url.toLocalFile()) for url in urls if url.isLocalFile()])
+        else:
+            super().dropEvent(event)
+
+    def _accept_files(self, event) -> bool:
+        if not event.mimeData().hasUrls():
+            return False
+        event.setDropAction(Qt.DropAction.CopyAction)
+        event.accept()
+        return True
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        if self.count() == 0:
+            painter = QPainter(self.viewport())
+            painter.setPen(self.palette().color(QPalette.ColorRole.PlaceholderText))
+            painter.drawText(self.viewport().rect(), Qt.AlignmentFlag.AlignCenter, self.hint)
+
+
+class OptionsForm(QWidget):
+    """Input fields for an operation's parameters."""
+
+    def __init__(self, operation: Operation):
+        super().__init__()
+        self.fields: dict[str, QWidget] = {}
+        layout = QFormLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        for param in operation.params:
+            field = self.fields[param.name] = make_field(param)
+            if isinstance(field, PageOrder):
+                layout.addRow(muted_label("Drag the pages into the order you want."))
+                layout.addRow(field)
+                continue
+            column = QVBoxLayout()
+            column.setSpacing(2)
+            column.addWidget(field)
+            column.addWidget(muted_label(param.help))
+            label = param.label or param.name.replace("_", " ").capitalize()
+            layout.addRow(label, column)
+
+    def set_file(self, path: Path | None) -> None:
+        """Tell the fields that show pages which PDF is chosen."""
+        for field in self.fields.values():
+            if isinstance(field, PageOrder):
+                field.set_file(path)
+
+    def shows_pages(self) -> bool:
+        return any(isinstance(field, PageOrder) for field in self.fields.values())
+
+    def values(self) -> dict[str, Any]:
+        return {name: read_field(field) for name, field in self.fields.items()}
+
+
+def make_field(param: Param) -> QWidget:
+    if param.kind == "order":
+        field = PageOrder()
+    elif param.kind == "bool":
+        field = QCheckBox()
+        field.setChecked(bool(param.default))
+    elif param.kind == "choice":
+        field = QComboBox()
+        field.addItems(param.choices)
+        field.setCurrentText(param.default)
+    else:
+        field = QLineEdit("" if param.default is None else str(param.default))
+        if param.kind == "pages":
+            field.setPlaceholderText("1-3,5,8-end")
+    return field
+
+
+def read_field(field: QWidget) -> Any:
+    if isinstance(field, PageOrder):
+        return field.value()
+    if isinstance(field, QCheckBox):
+        return field.isChecked()
+    if isinstance(field, QComboBox):
+        return field.currentText()
+    return field.text().strip()

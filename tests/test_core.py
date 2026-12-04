@@ -4,9 +4,11 @@ import sys
 import pytest
 
 from pdftoolkit.cli.main import build_parser, main
+from pdftoolkit.core.app_files import apply_settings, create_settings_file
 from pdftoolkit.core.base import Operation, Param, Result, ToolkitError
 from pdftoolkit.core.output import OutputFiles
 from pdftoolkit.core.pages import parse_pages, parse_ranges
+from pdftoolkit.core.registry import load_operations
 
 
 class Sample(Operation):
@@ -16,6 +18,7 @@ class Sample(Operation):
     name = "Sample"
     description = "Test operation."
     category = "Test"
+    suffix = "_sample"
     params = (
         Param("pages", "pages", "Pages", required=True),
         Param("title", "text", "Title"),
@@ -122,3 +125,11 @@ def test_starts_without_any_optional_dependency():
     assert "pip install pikepdf" in done.stdout
     assert done.returncode == 1
     assert "Merge is unavailable" in done.stderr
+
+
+def test_new_settings_file_changes_nothing():
+    create_settings_file(load_operations())
+    operations = load_operations()
+    assert apply_settings(operations) is None
+    for id, operation in load_operations().items():
+        assert operations[id].params == operation.params

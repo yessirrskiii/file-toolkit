@@ -1,5 +1,6 @@
 """What an operation is. The CLI and the GUI are both built from these classes."""
 
+import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -31,13 +32,14 @@ class FileKind(Enum):
 @dataclass(frozen=True)
 class Param:
     name: str
-    kind: Literal["text", "pages", "int", "float", "bool", "choice"]
+    kind: Literal["text", "pages", "order", "int", "float", "bool", "choice"]
     help: str
     default: Any = None
     required: bool = False
     choices: tuple[str, ...] = ()
     min: float | None = None
     max: float | None = None
+    label: str = ""  # shown in the window; made from the name if empty
 
     def parse(self, value: Any) -> Any:
         """Turn a value from the CLI or the GUI into a checked one."""
@@ -70,6 +72,7 @@ class Operation(ABC):
     name: str
     description: str
     category: str
+    suffix: str  # added to the name of the output file
     input_kind: FileKind = FileKind.PDF
     output_kind: FileKind = FileKind.PDF
     min_inputs: int = 1
@@ -112,4 +115,15 @@ class Operation(ABC):
 
         output_dir = output_dir or inputs[0].parent
         output_dir.mkdir(parents=True, exist_ok=True)
-        return self.run(inputs, checked, output_dir, progress)
+
+        logging.info("%s %s %s", self.id, [str(path) for path in inputs], checked)
+        try:
+            result = self.run(inputs, checked, output_dir, progress)
+        except (ToolkitError, Cancelled) as error:
+            logging.info("%s stopped: %r", self.id, error)
+            raise
+        except Exception:
+            logging.exception("%s failed", self.id)
+            raise
+        logging.info("%s created %s", self.id, [str(path) for path in result.outputs])
+        return result

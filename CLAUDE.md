@@ -1,6 +1,6 @@
 # PDF Toolkit
 
-A personal, local PDF app for Windows, extended over many sessions. All PDF logic lives in a core package that knows nothing about the interface. The CLI is generated from the list of operations, and the PySide6 GUI (Phase 2) will be too.
+A personal, local PDF app for Windows, extended over many sessions. All PDF logic lives in a core package that knows nothing about the interface. The CLI and the PySide6 window are both generated from the list of operations.
 
 ## Rules
 
@@ -15,6 +15,7 @@ A personal, local PDF app for Windows, extended over many sessions. All PDF logi
 The log is in the Obsidian vault, not in this repo: `C:\Users\andre\OneDrive\Documents\Projects\Projects\PDF APP`
 
 - `Roadmap.md`: current status and what's next. Read it first.
+- `Features.md`: how to use each feature. **Whenever a feature is added or changed, update it** with the syntax, the different ways to use the feature (for example, compress has presets and a custom DPI), and its limits. Write it for the user, with an example command for each way.
 - `Decisions.md`: date, decision, reason, alternatives. Add every decision that is hard to reverse.
 - `Log.md`: add a short entry at the end of each session.
 - `Issues.md`: the user's bug list. Tick items when fixed.
@@ -26,6 +27,7 @@ Don't commit in the vault. It has its own backup.
 
 ```powershell
 conda run -n pdftoolkit pdftoolkit list
+conda run -n pdftoolkit pdftoolkit-gui
 conda run -n pdftoolkit python -m pytest
 ```
 
@@ -38,20 +40,23 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/deps.py`: checks which libraries and programs are installed
 - `core/pages.py`: page ranges such as `1-3,5,8-end`
 - `core/output.py`: safe output files
-- `core/pdf.py`: opens PDFs with clear errors
+- `core/pdf.py`: opens PDFs with clear errors, and copies pages between PDFs
+- `core/pdfium.py`: turns pages into pictures and text. PDFium can't do two things at once, so always open files with `open_document`
+- `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\pdftoolkit`
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
+- `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background
 
 Interfaces call `operation.execute()`, which checks the inputs and then calls `run()`.
 
 ## How to add an operation
 
-1. Create `src/pdftoolkit/operations/<id>.py` from the template below.
+1. Create `src/pdftoolkit/operations/<id>.py` from the template below (a shorter `rotate.py`).
 2. If it needs a new library or program, add it to `DEPENDENCIES` in `core/deps.py`. Ask before installing it.
 3. Add `tests/test_<id>.py`. The `make_pdf` and `page_widths` fixtures create and check sample PDFs.
-4. Run the tests, then update `Roadmap.md` in the vault.
+4. Run the tests, then update `Features.md` and `Roadmap.md` in the vault.
 
-It then appears in the CLI by itself.
+It then appears in the CLI and the window by itself.
 
 ```python
 from pdftoolkit.core.base import Operation, Param, Result
@@ -65,6 +70,7 @@ class Rotate(Operation):
     name = "Rotate"
     description = "Rotate all pages or selected ones."
     category = "Pages"
+    suffix = "_rotated"
     requires = ("pikepdf",)
     params = (
         Param("pages", "pages", "Pages to rotate", default="1-end"),
@@ -76,14 +82,16 @@ class Rotate(Operation):
         with OutputFiles(output_dir) as out, open_pdf(path) as pdf:
             for index in set(parse_pages(params["pages"], len(pdf.pages))):
                 pdf.pages[index].rotate(int(params["angle"]), relative=True)
-            pdf.save(out.new(f"{path.stem}_rotated.pdf"))
+            pdf.save(out.new(f"{path.stem}{self.suffix}.pdf"))
         return Result(out.paths)
 ```
 
 ## Conventions
 
+- In window tests, wait with `app.processEvents()` and `time.sleep()`. `QTest.qWait` blocks Python's background threads.
 - Import PDF libraries inside `run()`, never at the top of an operation's file. Otherwise the app can't start when one is missing. A test checks this.
 - Write every output through `OutputFiles`. It avoids overwriting, and removes partial files if the job fails.
-- Name outputs `<input>_<what was done>.pdf`.
+- Name outputs with the input's name plus `self.suffix`, because the user can change the suffix in the settings.
+- Copy pages between PDFs with `add_pages` or `copy_pages` from `core/pdf.py`, not `pages.append` or `pages.extend`. They keep bookmarks, links and forms, and leave nothing hidden from the other pages.
 - For problems the user can fix, raise `ToolkitError` with a message that names the file.
 - Call `progress(fraction, message)` regularly in long jobs. It is also how a job gets cancelled, so don't catch `Cancelled`.

@@ -7,13 +7,19 @@ name = "pdftoolkit"
 version = "0.1.0"
 description = "Personal, local PDF toolkit"
 requires-python = ">=3.11"
-dependencies = ["pikepdf>=10"]
+dependencies = ["pikepdf>=10.18", "pillow", "pypdfium2", "img2pdf", "PySide6-Essentials"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
 
 [project.scripts]
 pdftoolkit = "pdftoolkit.cli.main:main"
+
+[project.gui-scripts]
+pdftoolkit-gui = "pdftoolkit.ui.main:main"
+
+[tool.setuptools.package-data]
+"pdftoolkit.ui" = ["icon.ico"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

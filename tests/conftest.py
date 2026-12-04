@@ -1,7 +1,17 @@
+import os
 from pathlib import Path
 
 import pikepdf
 import pytest
+
+# Window tests don't open real windows. Unlike "offscreen", "minimal" can drag and drop.
+os.environ["QT_QPA_PLATFORM"] = "minimal"
+
+
+@pytest.fixture(autouse=True)
+def own_app_folder(tmp_path_factory, monkeypatch):
+    """Keep tests away from the real settings and log."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path_factory.mktemp("app")))
 
 
 @pytest.fixture

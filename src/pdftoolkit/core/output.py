@@ -28,6 +28,10 @@ class OutputFiles:
         self._staged.append(path)
         return path
 
+    def discard(self, path: Path) -> None:
+        """Don't keep a file that new() returned."""
+        self._staged.remove(path)
+
     def __exit__(self, error_type, error, traceback) -> None:
         try:
             if error_type is None:

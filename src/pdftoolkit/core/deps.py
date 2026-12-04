@@ -25,6 +25,18 @@ DEPENDENCIES = {
         module="pikepdf",
         hint="To install pikepdf: conda run -n pdftoolkit pip install pikepdf",
     ),
+    "pillow": Dependency(
+        module="PIL",
+        hint="To install Pillow: conda run -n pdftoolkit pip install pillow",
+    ),
+    "pypdfium2": Dependency(
+        module="pypdfium2",
+        hint="To install pypdfium2: conda run -n pdftoolkit pip install pypdfium2",
+    ),
+    "img2pdf": Dependency(
+        module="img2pdf",
+        hint="To install img2pdf: conda run -n pdftoolkit pip install img2pdf",
+    ),
 }
 
 

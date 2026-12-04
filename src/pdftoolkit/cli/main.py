@@ -5,12 +5,19 @@ import sys
 from pathlib import Path
 
 from pdftoolkit.core import deps
+from pdftoolkit.core.app_files import apply_settings, start_logging
 from pdftoolkit.core.base import Operation, ToolkitError
 from pdftoolkit.core.registry import load_operations
 
 
 def main(argv: list[str] | None = None) -> int:
+    start_logging()
     operations = load_operations()
+    try:
+        default_output_dir = apply_settings(operations)
+    except ToolkitError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
     args = vars(build_parser(operations).parse_args(argv))
     command = args.pop("command")
     if command == "list":
@@ -18,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     inputs = args.pop("inputs")
-    output_dir = args.pop("output_dir")
+    output_dir = args.pop("output_dir") or default_output_dir
     try:
         result = operations[command].execute(inputs, args, output_dir, show_progress)
     except (ToolkitError, OSError) as error:
