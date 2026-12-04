@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pdftoolkit"
+name = "filetoolkit"
 version = "0.1.0"
-description = "Personal, local PDF toolkit"
+description = "Personal, local file toolkit"
 requires-python = ">=3.11"
 dependencies = ["pikepdf>=10.18", "pillow", "pypdfium2", "img2pdf", "PySide6-Essentials"]
 
@@ -13,13 +13,13 @@ dependencies = ["pikepdf>=10.18", "pillow", "pypdfium2", "img2pdf", "PySide6-Ess
 dev = ["pytest"]
 
 [project.scripts]
-pdftoolkit = "pdftoolkit.cli.main:main"
+filetoolkit = "filetoolkit.cli.main:main"
 
 [project.gui-scripts]
-pdftoolkit-gui = "pdftoolkit.ui.main:main"
+filetoolkit-gui = "filetoolkit.ui.main:main"
 
 [tool.setuptools.package-data]
-"pdftoolkit.ui" = ["icon.ico"]
+"filetoolkit.ui" = ["icon.ico"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

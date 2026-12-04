@@ -3,12 +3,12 @@ import sys
 
 import pytest
 
-from pdftoolkit.cli.main import build_parser, main
-from pdftoolkit.core.app_files import apply_settings, create_settings_file
-from pdftoolkit.core.base import Operation, Param, Result, ToolkitError
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages, parse_ranges
-from pdftoolkit.core.registry import load_operations
+from filetoolkit.cli.main import build_parser, main
+from filetoolkit.core.app_files import apply_settings, create_settings_file
+from filetoolkit.core.base import Operation, Param, Result, ToolkitError
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages, parse_ranges
+from filetoolkit.core.registry import load_operations
 
 
 class Sample(Operation):
@@ -114,9 +114,9 @@ def test_starts_without_any_optional_dependency():
     """Also fails if an operation imports its library at the top of the file."""
     code = (
         "import sys\n"
-        "from pdftoolkit.core.deps import DEPENDENCIES\n"
+        "from filetoolkit.core.deps import DEPENDENCIES\n"
         "for dep in DEPENDENCIES.values(): sys.modules[dep.module] = None\n"
-        "from pdftoolkit.cli.main import main\n"
+        "from filetoolkit.cli.main import main\n"
         "main(['list'])\n"
         "sys.exit(main(['merge', 'a.pdf', 'b.pdf']))\n"
     )

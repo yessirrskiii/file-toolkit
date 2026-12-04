@@ -1,8 +1,8 @@
 from contextlib import ExitStack
 from io import BytesIO
 
-from pdftoolkit.core.base import FileKind, Operation, Param, Result, ToolkitError
-from pdftoolkit.core.output import OutputFiles
+from filetoolkit.core.base import FileKind, Operation, Param, Result, ToolkitError
+from filetoolkit.core.output import OutputFiles
 
 PAGE_SIZES = {"a4": (210, 297), "letter": (215.9, 279.4)}  # millimetres
 
@@ -11,7 +11,7 @@ class ImagesToPdf(Operation):
     id = "images-to-pdf"
     name = "Images to PDF"
     description = "Put images into one PDF, one per page, without losing quality."
-    category = "Convert"
+    category = "PDF"
     suffix = ""
     input_kind = FileKind.IMAGE
     max_inputs = None

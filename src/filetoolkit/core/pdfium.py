@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pdftoolkit.core.base import ToolkitError
+from filetoolkit.core.base import ToolkitError
 
 if TYPE_CHECKING:
     from PIL.Image import Image

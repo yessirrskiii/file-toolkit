@@ -1,15 +1,15 @@
 from contextlib import ExitStack
 
-from pdftoolkit.core.base import Operation, Result
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pdf import add_pages, open_pdf
+from filetoolkit.core.base import Operation, Result
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pdf import add_pages, open_pdf
 
 
 class Merge(Operation):
     id = "merge"
     name = "Merge"
     description = "Join several PDFs into one, in the order given."
-    category = "Pages"
+    category = "PDF"
     suffix = "_merged"
     min_inputs = 2
     max_inputs = None

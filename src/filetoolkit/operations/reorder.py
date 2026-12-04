@@ -1,14 +1,14 @@
-from pdftoolkit.core.base import Operation, Param, Result, ToolkitError
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages
-from pdftoolkit.core.pdf import open_pdf
+from filetoolkit.core.base import Operation, Param, Result, ToolkitError
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages
+from filetoolkit.core.pdf import open_pdf
 
 
 class Reorder(Operation):
     id = "reorder"
     name = "Reorder"
     description = "Change the order of the pages."
-    category = "Pages"
+    category = "PDF"
     suffix = "_reordered"
     requires = ("pikepdf",)
     params = (

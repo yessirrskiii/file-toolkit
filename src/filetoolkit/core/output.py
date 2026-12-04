@@ -18,7 +18,7 @@ class OutputFiles:
         self.paths: list[Path] = []  # final locations, filled in on success
 
     def __enter__(self) -> "OutputFiles":
-        self._staging = Path(tempfile.mkdtemp(prefix="~pdftoolkit-", dir=self.folder))
+        self._staging = Path(tempfile.mkdtemp(prefix="~filetoolkit-", dir=self.folder))
         self._staged: list[Path] = []
         return self
 

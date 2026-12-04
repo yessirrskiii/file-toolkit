@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pdftoolkit.core.base import ToolkitError
+from filetoolkit.core.base import ToolkitError
 
 if TYPE_CHECKING:
     import pikepdf

@@ -1,4 +1,4 @@
-"""The app's own files: settings.json and pdftoolkit.log."""
+"""The app's own files: settings.json and filetoolkit.log."""
 
 import json
 import logging
@@ -7,11 +7,11 @@ from contextlib import suppress
 from dataclasses import replace
 from pathlib import Path
 
-from pdftoolkit.core.base import Operation, ToolkitError
+from filetoolkit.core.base import Operation, ToolkitError
 
 
 def app_folder() -> Path:
-    folder = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "pdftoolkit"
+    folder = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "filetoolkit"
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
@@ -21,7 +21,7 @@ def settings_file() -> Path:
 
 
 def log_file() -> Path:
-    return app_folder() / "pdftoolkit.log"
+    return app_folder() / "filetoolkit.log"
 
 
 def start_logging() -> None:

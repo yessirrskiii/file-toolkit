@@ -6,10 +6,10 @@ from PySide6.QtGui import QDropEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from pdftoolkit.core import deps
-from pdftoolkit.core.app_files import settings_file
-from pdftoolkit.ui.widgets import OptionsForm
-from pdftoolkit.ui.window import Window
+from filetoolkit.core import deps
+from filetoolkit.core.app_files import settings_file
+from filetoolkit.ui.widgets import OptionsForm
+from filetoolkit.ui.window import Window
 from test_core import Sample
 
 

@@ -16,8 +16,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from pdftoolkit.core.base import Operation, Param
-from pdftoolkit.ui.page_order import PageOrder
+from filetoolkit.core.base import Operation, Param
+from filetoolkit.ui.page_order import PageOrder
 
 
 def muted_label(text: str = "") -> QLabel:

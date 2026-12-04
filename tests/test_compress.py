@@ -3,8 +3,8 @@ import pytest
 from PIL import Image, ImageChops, ImageStat
 from pikepdf import Name, PdfImage
 
-from pdftoolkit.core.base import ToolkitError
-from pdftoolkit.operations.compress import Compress
+from filetoolkit.core.base import ToolkitError
+from filetoolkit.operations.compress import Compress
 
 
 def photo(size=(1200, 800)):

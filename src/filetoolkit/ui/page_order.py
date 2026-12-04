@@ -13,8 +13,8 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
 )
 
-from pdftoolkit.core.pdf import open_pdf
-from pdftoolkit.core.pdfium import thumbnail
+from filetoolkit.core.pdf import open_pdf
+from filetoolkit.core.pdfium import thumbnail
 
 
 class PageOrder(QListWidget):

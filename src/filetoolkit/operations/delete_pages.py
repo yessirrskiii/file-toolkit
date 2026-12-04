@@ -1,14 +1,14 @@
-from pdftoolkit.core.base import Operation, Param, Result, ToolkitError
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages
-from pdftoolkit.core.pdf import copy_pages, open_pdf
+from filetoolkit.core.base import Operation, Param, Result, ToolkitError
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages
+from filetoolkit.core.pdf import copy_pages, open_pdf
 
 
 class DeletePages(Operation):
     id = "delete-pages"
     name = "Delete pages"
     description = "Save a copy of a PDF without some of its pages."
-    category = "Pages"
+    category = "PDF"
     suffix = "_trimmed"
     requires = ("pikepdf",)
     params = (Param("pages", "pages", "Pages to delete, such as 1-3,5,8-end.", required=True),)

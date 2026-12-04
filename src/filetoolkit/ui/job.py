@@ -3,7 +3,7 @@ from typing import Any
 
 from PySide6.QtCore import QThread, Signal
 
-from pdftoolkit.core.base import Cancelled, Operation, Result, ToolkitError
+from filetoolkit.core.base import Cancelled, Operation, Result, ToolkitError
 
 
 class Job(QThread):

@@ -1,15 +1,15 @@
-from pdftoolkit.core.base import FileKind, Operation, Param, Result
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages
-from pdftoolkit.core.pdf import open_pdf
-from pdftoolkit.core.pdfium import open_document, picture
+from filetoolkit.core.base import FileKind, Operation, Param, Result
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages
+from filetoolkit.core.pdf import open_pdf
+from filetoolkit.core.pdfium import open_document, picture
 
 
 class PdfToImages(Operation):
     id = "pdf-to-images"
     name = "PDF to images"
     description = "Save each page as an image."
-    category = "Convert"
+    category = "PDF"
     suffix = "_page"
     output_kind = FileKind.IMAGE
     requires = ("pikepdf", "pillow", "pypdfium2")

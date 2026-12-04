@@ -1,14 +1,14 @@
-from pdftoolkit.core.base import Operation, Param, Result, ToolkitError
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_ranges
-from pdftoolkit.core.pdf import copy_pages, open_pdf
+from filetoolkit.core.base import Operation, Param, Result, ToolkitError
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_ranges
+from filetoolkit.core.pdf import copy_pages, open_pdf
 
 
 class Split(Operation):
     id = "split"
     name = "Split"
     description = "Split a PDF into several files. Without options, every page becomes a file."
-    category = "Pages"
+    category = "PDF"
     suffix = "_pages"
     requires = ("pikepdf",)
     params = (

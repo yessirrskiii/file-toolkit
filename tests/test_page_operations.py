@@ -2,13 +2,13 @@ import pikepdf
 import pytest
 from pikepdf import Array, Dictionary, Name, OutlineItem, String
 
-from pdftoolkit.core.base import ToolkitError
-from pdftoolkit.operations.delete_pages import DeletePages
-from pdftoolkit.operations.extract_pages import ExtractPages
-from pdftoolkit.operations.merge import Merge
-from pdftoolkit.operations.reorder import Reorder
-from pdftoolkit.operations.rotate import Rotate
-from pdftoolkit.operations.split import Split
+from filetoolkit.core.base import ToolkitError
+from filetoolkit.operations.delete_pages import DeletePages
+from filetoolkit.operations.extract_pages import ExtractPages
+from filetoolkit.operations.merge import Merge
+from filetoolkit.operations.reorder import Reorder
+from filetoolkit.operations.rotate import Rotate
+from filetoolkit.operations.split import Split
 
 
 @pytest.fixture

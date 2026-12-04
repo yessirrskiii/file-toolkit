@@ -8,7 +8,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Literal
 
-from pdftoolkit.core import deps
+from filetoolkit.core import deps
 
 
 class ToolkitError(Exception):

@@ -1,6 +1,6 @@
-# PDF Toolkit
+# File Toolkit
 
-A personal, local PDF app for Windows, extended over many sessions. All PDF logic lives in a core package that knows nothing about the interface. The CLI and the PySide6 window are both generated from the list of operations.
+A personal, local app for Windows that works on files, extended over many sessions. It started with PDFs. Image, video and audio tools are next. All file logic lives in a core package that knows nothing about the interface. The CLI and the PySide6 window are both generated from the list of operations.
 
 ## Rules
 
@@ -12,7 +12,7 @@ A personal, local PDF app for Windows, extended over many sessions. All PDF logi
 
 ## Project log
 
-The log is in the Obsidian vault, not in this repo: `C:\Users\andre\OneDrive\Documents\Projects\Projects\PDF APP`
+The log is in the Obsidian vault, not in this repo: `C:\Users\andre\OneDrive\Documents\Projects\Projects\FILE TOOLKIT`
 
 - `Roadmap.md`: current status and what's next. Read it first.
 - `Features.md`: how to use each feature. **Whenever a feature is added or changed, update it** with the syntax, the different ways to use the feature (for example, compress has presets and a custom DPI), and its limits. Write it for the user, with an example command for each way.
@@ -26,12 +26,12 @@ Don't commit in the vault. It has its own backup.
 ## Commands
 
 ```powershell
-conda run -n pdftoolkit pdftoolkit list
-conda run -n pdftoolkit pdftoolkit-gui
-conda run -n pdftoolkit python -m pytest
+conda run -n filetoolkit filetoolkit list
+conda run -n filetoolkit filetoolkit-gui
+conda run -n filetoolkit python -m pytest
 ```
 
-Setup is in `README.md`. Plain `python` may point to another conda env, so always use the `pdftoolkit` one.
+Setup is in `README.md`. Plain `python` may point to another conda env, so always use the `filetoolkit` one.
 
 ## Structure
 
@@ -42,7 +42,7 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/output.py`: safe output files
 - `core/pdf.py`: opens PDFs with clear errors, and copies pages between PDFs
 - `core/pdfium.py`: turns pages into pictures and text. PDFium can't do two things at once, so always open files with `open_document`
-- `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\pdftoolkit`
+- `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\filetoolkit`
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
 - `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background
@@ -51,7 +51,7 @@ Interfaces call `operation.execute()`, which checks the inputs and then calls `r
 
 ## How to add an operation
 
-1. Create `src/pdftoolkit/operations/<id>.py` from the template below (a shorter `rotate.py`).
+1. Create `src/filetoolkit/operations/<id>.py` from the template below (a shorter `rotate.py`).
 2. If it needs a new library or program, add it to `DEPENDENCIES` in `core/deps.py`. Ask before installing it.
 3. Add `tests/test_<id>.py`. The `make_pdf` and `page_widths` fixtures create and check sample PDFs.
 4. Run the tests, then update `Features.md` and `Roadmap.md` in the vault.
@@ -59,17 +59,17 @@ Interfaces call `operation.execute()`, which checks the inputs and then calls `r
 It then appears in the CLI and the window by itself.
 
 ```python
-from pdftoolkit.core.base import Operation, Param, Result
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages
-from pdftoolkit.core.pdf import open_pdf
+from filetoolkit.core.base import Operation, Param, Result
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages
+from filetoolkit.core.pdf import open_pdf
 
 
 class Rotate(Operation):
     id = "rotate"
     name = "Rotate"
     description = "Rotate all pages or selected ones."
-    category = "Pages"
+    category = "PDF"
     suffix = "_rotated"
     requires = ("pikepdf",)
     params = (

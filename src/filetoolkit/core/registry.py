@@ -1,10 +1,10 @@
-"""Finds every operation in pdftoolkit/operations. Nothing has to be registered by hand."""
+"""Finds every operation in filetoolkit/operations. Nothing has to be registered by hand."""
 
 import pkgutil
 from importlib import import_module
 
-from pdftoolkit import operations
-from pdftoolkit.core.base import Operation
+from filetoolkit import operations
+from filetoolkit.core.base import Operation
 
 
 def load_operations() -> dict[str, Operation]:

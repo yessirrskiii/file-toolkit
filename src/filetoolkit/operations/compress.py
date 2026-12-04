@@ -1,9 +1,9 @@
 from io import BytesIO
 from math import hypot
 
-from pdftoolkit.core.base import Operation, Param, Result, ToolkitError
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pdf import open_pdf
+from filetoolkit.core.base import Operation, Param, Result, ToolkitError
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pdf import open_pdf
 
 # Image resolution (DPI) and JPEG quality
 PRESETS = {
@@ -18,7 +18,7 @@ class Compress(Operation):
     id = "compress"
     name = "Compress"
     description = "Make a PDF smaller by reducing its images."
-    category = "Optimize"
+    category = "PDF"
     suffix = "_compressed"
     requires = ("pikepdf", "pillow")
     params = (

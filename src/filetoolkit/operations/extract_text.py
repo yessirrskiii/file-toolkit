@@ -1,15 +1,15 @@
-from pdftoolkit.core.base import FileKind, Operation, Param, Result, ToolkitError
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages
-from pdftoolkit.core.pdf import open_pdf
-from pdftoolkit.core.pdfium import open_document, text
+from filetoolkit.core.base import FileKind, Operation, Param, Result, ToolkitError
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages
+from filetoolkit.core.pdf import open_pdf
+from filetoolkit.core.pdfium import open_document, text
 
 
 class ExtractText(Operation):
     id = "extract-text"
     name = "Extract text"
     description = "Save the text of a PDF as a .txt file."
-    category = "Convert"
+    category = "PDF"
     suffix = ""
     output_kind = FileKind.TEXT
     requires = ("pikepdf", "pypdfium2")

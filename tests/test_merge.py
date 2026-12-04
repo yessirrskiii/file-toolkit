@@ -1,7 +1,7 @@
 import pytest
 
-from pdftoolkit.core.base import Cancelled, ToolkitError
-from pdftoolkit.operations.merge import Merge
+from filetoolkit.core.base import Cancelled, ToolkitError
+from filetoolkit.operations.merge import Merge
 
 
 def test_keeps_input_order_and_leaves_inputs_alone(make_pdf, page_widths):

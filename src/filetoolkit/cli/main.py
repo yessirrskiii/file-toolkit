@@ -4,10 +4,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from pdftoolkit.core import deps
-from pdftoolkit.core.app_files import apply_settings, start_logging
-from pdftoolkit.core.base import Operation, ToolkitError
-from pdftoolkit.core.registry import load_operations
+from filetoolkit.core import deps
+from filetoolkit.core.app_files import apply_settings, start_logging
+from filetoolkit.core.base import Operation, ToolkitError
+from filetoolkit.core.registry import load_operations
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def build_parser(operations: dict[str, Operation]) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="pdftoolkit", description="Local PDF toolkit")
+    parser = argparse.ArgumentParser(prog="filetoolkit", description="Local file toolkit")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
     commands.add_parser("list", help="Show all operations and whether they are available.")
     for operation in operations.values():

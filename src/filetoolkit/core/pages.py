@@ -1,6 +1,6 @@
 """Page ranges such as "1-3,5,8-end"."""
 
-from pdftoolkit.core.base import ToolkitError
+from filetoolkit.core.base import ToolkitError
 
 
 def parse_ranges(spec: str, page_count: int) -> list[list[int]]:

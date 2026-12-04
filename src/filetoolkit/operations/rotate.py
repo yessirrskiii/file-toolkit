@@ -1,14 +1,14 @@
-from pdftoolkit.core.base import Operation, Param, Result
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages
-from pdftoolkit.core.pdf import open_pdf
+from filetoolkit.core.base import Operation, Param, Result
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages
+from filetoolkit.core.pdf import open_pdf
 
 
 class Rotate(Operation):
     id = "rotate"
     name = "Rotate"
     description = "Rotate all pages or selected ones."
-    category = "Pages"
+    category = "PDF"
     suffix = "_rotated"
     requires = ("pikepdf",)
     params = (

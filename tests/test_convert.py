@@ -3,10 +3,10 @@ import pytest
 from PIL import Image, ImageStat
 from pikepdf import Dictionary, Name, PdfImage, String
 
-from pdftoolkit.core.base import ToolkitError
-from pdftoolkit.operations.extract_text import ExtractText
-from pdftoolkit.operations.images_to_pdf import ImagesToPdf
-from pdftoolkit.operations.pdf_to_images import PdfToImages
+from filetoolkit.core.base import ToolkitError
+from filetoolkit.operations.extract_text import ExtractText
+from filetoolkit.operations.images_to_pdf import ImagesToPdf
+from filetoolkit.operations.pdf_to_images import PdfToImages
 
 
 @pytest.fixture

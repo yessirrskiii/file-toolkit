@@ -1,14 +1,14 @@
-from pdftoolkit.core.base import Operation, Param, Result
-from pdftoolkit.core.output import OutputFiles
-from pdftoolkit.core.pages import parse_pages
-from pdftoolkit.core.pdf import copy_pages, open_pdf
+from filetoolkit.core.base import Operation, Param, Result
+from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.pages import parse_pages
+from filetoolkit.core.pdf import copy_pages, open_pdf
 
 
 class ExtractPages(Operation):
     id = "extract-pages"
     name = "Extract pages"
     description = "Save some pages as a new PDF, in the order you write them."
-    category = "Pages"
+    category = "PDF"
     suffix = "_extracted"
     requires = ("pikepdf",)
     params = (Param("pages", "pages", "Pages to keep, such as 1-3,5,8-end.", required=True),)

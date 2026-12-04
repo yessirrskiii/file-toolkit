@@ -18,12 +18,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from pdftoolkit.core import deps
-from pdftoolkit.core.app_files import apply_settings, create_settings_file, log_file, settings_file
-from pdftoolkit.core.base import FileKind, Operation, ToolkitError
-from pdftoolkit.core.registry import load_operations
-from pdftoolkit.ui.job import Job
-from pdftoolkit.ui.widgets import FileList, OptionsForm, muted_label
+from filetoolkit.core import deps
+from filetoolkit.core.app_files import apply_settings, create_settings_file, log_file, settings_file
+from filetoolkit.core.base import FileKind, Operation, ToolkitError
+from filetoolkit.core.registry import load_operations
+from filetoolkit.ui.job import Job
+from filetoolkit.ui.widgets import FileList, OptionsForm, muted_label
 
 EXTENSIONS = {
     FileKind.PDF: (".pdf",),
@@ -35,7 +35,7 @@ EXTENSIONS = {
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PDF Toolkit")
+        self.setWindowTitle("File Toolkit")
         self.resize(860, 620)
         self.operations = load_operations()
         self.job: Job | None = None
