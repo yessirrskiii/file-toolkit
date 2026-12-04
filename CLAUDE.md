@@ -1,6 +1,6 @@
 # File Toolkit
 
-A personal, local app for Windows that works on files, extended over many sessions. It has PDF and image tools. Video and audio are next. All file logic lives in a core package that knows nothing about the interface. The CLI and the PySide6 window are both generated from the list of operations.
+A personal, local app for Windows that works on files, extended over many sessions. It also has image, video and audio tools. All file logic lives in a core package that knows nothing about the interface. The CLI and the PySide6 window are both generated from the list of operations.
 
 ## Rules
 
@@ -44,6 +44,7 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/pdfium.py`: turns pages into pictures and text. PDFium can't do two things at once, so always open files with `open_document`
 - `core/images.py`: opens and saves pictures, including HEIC
 - `core/batch.py`: `convert_each` makes one new file per input, and skips the ones that fail
+- `core/ffmpeg.py`: `Media` reads video and audio files, and converts them with FFmpeg
 - `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\filetoolkit`
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
@@ -90,6 +91,7 @@ class Rotate(Operation):
 
 ## Conventions
 
+- Video and audio tests are skipped when FFmpeg isn't on PATH. Check that they really ran.
 - In window tests, wait with `app.processEvents()` and `time.sleep()`. `QTest.qWait` blocks Python's background threads.
 - Import PDF libraries inside `run()`, never at the top of an operation's file. Otherwise the app can't start when one is missing. A test checks this.
 - Write every output through `OutputFiles`. It avoids overwriting, and removes partial files if the job fails.

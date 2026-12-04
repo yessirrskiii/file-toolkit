@@ -41,6 +41,10 @@ DEPENDENCIES = {
         module="img2pdf",
         hint="To install img2pdf: conda run -n filetoolkit pip install img2pdf",
     ),
+    "ffmpeg": Dependency(
+        command="ffmpeg",
+        hint="To install FFmpeg: winget install --id Gyan.FFmpeg.Essentials. Then reopen the app.",
+    ),
 }
 
 

@@ -1,6 +1,6 @@
 # File Toolkit
 
-A personal file app that runs locally, so files never leave the computer. It can compress, merge and split PDFs, extract, delete, rotate or reorder pages, and convert PDFs to and from images and text. It can also convert and compress images. Use it from a desktop window or the command line.
+A personal file app that runs locally, so files never leave the computer. It can compress, merge and split PDFs, extract, delete, rotate or reorder pages, and convert PDFs to and from images and text. It can also convert and compress images and videos, and convert audio. Use it from a desktop window or the command line.
 
 ## Install
 
@@ -9,6 +9,12 @@ You need conda (Miniforge). In this folder, run:
 ```powershell
 conda create -n filetoolkit python=3.13 pip
 conda run -n filetoolkit pip install -e ".[dev]"
+```
+
+For video and audio, also install FFmpeg, then reopen the terminal and the app:
+
+```powershell
+winget install --id Gyan.FFmpeg.Essentials
 ```
 
 The environment lives outside this folder, so OneDrive doesn't sync it.

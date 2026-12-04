@@ -27,6 +27,8 @@ class FileKind(Enum):
     PDF = "PDF"
     IMAGE = "image"
     TEXT = "text"
+    VIDEO = "video"
+    AUDIO = "audio or video"
 
 
 @dataclass(frozen=True)

@@ -25,10 +25,17 @@ from filetoolkit.core.registry import load_operations
 from filetoolkit.ui.job import Job
 from filetoolkit.ui.widgets import FileList, OptionsForm, muted_label
 
+VIDEO = (
+    *(".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".flv"),
+    *(".mpg", ".mpeg", ".ts", ".mts", ".m2ts", ".3gp"),
+)
+AUDIO = (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac", ".wma", ".aiff", ".aif")
 EXTENSIONS = {
     FileKind.PDF: (".pdf",),
     FileKind.IMAGE: (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".avif", ".heic", ".heif"),
     FileKind.TEXT: (".txt",),
+    FileKind.VIDEO: VIDEO,
+    FileKind.AUDIO: (*AUDIO, *VIDEO),
 }
 
 
@@ -36,7 +43,7 @@ class Window(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("File Toolkit")
-        self.resize(860, 620)
+        self.resize(860, 730)
         self.operations = load_operations()
         self.job: Job | None = None
         self.outputs: list[Path] = []
