@@ -24,7 +24,8 @@ class OutputFiles:
 
     def new(self, name: str) -> Path:
         """Return a temporary path to write to. `name` is the wanted final name."""
-        path = self._staging / name
+        # Each file gets its own folder, so two files can want the same name.
+        path = Path(tempfile.mkdtemp(dir=self._staging)) / name
         self._staged.append(path)
         return path
 
@@ -47,6 +48,14 @@ class OutputFiles:
             for path in self.paths:
                 path.unlink(missing_ok=True)
             raise
+
+
+def size_change(before: int, after: int) -> str:
+    return f"{readable_size(before)} to {readable_size(after)} ({1 - after / before:.0%} smaller)"
+
+
+def readable_size(size: int) -> str:
+    return f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{size / 1e3:.0f} KB"
 
 
 def _move_without_overwriting(source: Path, folder: Path) -> Path:

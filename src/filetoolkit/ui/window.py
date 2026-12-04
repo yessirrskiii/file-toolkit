@@ -27,7 +27,7 @@ from filetoolkit.ui.widgets import FileList, OptionsForm, muted_label
 
 EXTENSIONS = {
     FileKind.PDF: (".pdf",),
-    FileKind.IMAGE: (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"),
+    FileKind.IMAGE: (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".avif", ".heic", ".heif"),
     FileKind.TEXT: (".txt",),
 }
 

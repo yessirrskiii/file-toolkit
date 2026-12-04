@@ -2,7 +2,7 @@ from io import BytesIO
 from math import hypot
 
 from filetoolkit.core.base import Operation, Param, Result, ToolkitError
-from filetoolkit.core.output import OutputFiles
+from filetoolkit.core.output import OutputFiles, size_change
 from filetoolkit.core.pdf import open_pdf
 
 # Image resolution (DPI) and JPEG quality
@@ -69,8 +69,7 @@ class Compress(Operation):
             if after >= before:
                 out.discard(target)
                 return Result([], f"No file saved: {path.name} doesn't get smaller this way.")
-        saved = f"{1 - after / before:.0%} smaller"
-        return Result(out.paths, f"{readable_size(before)} to {readable_size(after)} ({saved})")
+        return Result(out.paths, size_change(before, after))
 
 
 def find_images(pdf) -> list[tuple]:
@@ -159,7 +158,3 @@ def jpeg_mode(image) -> str | None:
     if "/Decode" in image and [float(n) for n in image.Decode] != [0, 1] * channels:
         return None
     return "L" if channels == 1 else "RGB"
-
-
-def readable_size(size: int) -> str:
-    return f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{size / 1e3:.0f} KB"

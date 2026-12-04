@@ -29,6 +29,10 @@ DEPENDENCIES = {
         module="PIL",
         hint="To install Pillow: conda run -n filetoolkit pip install pillow",
     ),
+    "pillow-heif": Dependency(
+        module="pillow_heif",
+        hint="To install pillow-heif: conda run -n filetoolkit pip install pillow-heif",
+    ),
     "pypdfium2": Dependency(
         module="pypdfium2",
         hint="To install pypdfium2: conda run -n filetoolkit pip install pypdfium2",

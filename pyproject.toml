@@ -7,7 +7,7 @@ name = "filetoolkit"
 version = "0.1.0"
 description = "Personal, local file toolkit"
 requires-python = ">=3.11"
-dependencies = ["pikepdf>=10.18", "pillow", "pypdfium2", "img2pdf", "PySide6-Essentials"]
+dependencies = ["pikepdf>=10.18", "pillow", "pillow-heif", "pypdfium2", "img2pdf", "PySide6-Essentials"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

@@ -2,6 +2,7 @@ from contextlib import ExitStack
 from io import BytesIO
 
 from filetoolkit.core.base import FileKind, Operation, Param, Result, ToolkitError
+from filetoolkit.core.images import flatten, open_image
 from filetoolkit.core.output import OutputFiles
 
 PAGE_SIZES = {"a4": (210, 297), "letter": (215.9, 279.4)}  # millimetres
@@ -15,7 +16,7 @@ class ImagesToPdf(Operation):
     suffix = ""
     input_kind = FileKind.IMAGE
     max_inputs = None
-    requires = ("pikepdf", "pillow", "img2pdf")
+    requires = ("pikepdf", "pillow", "pillow-heif", "img2pdf")
     params = (
         Param(
             "size",
@@ -58,20 +59,23 @@ class ImagesToPdf(Operation):
 
 def image_to_pdf(path, layout) -> bytes:
     import img2pdf
-    from PIL import Image, ImageOps
+    from PIL import ImageOps
 
     options = {"rotation": img2pdf.Rotation.ifvalid}
     if layout:
         options["layout_fun"] = layout
     try:
         data = path.read_bytes()
-        with Image.open(BytesIO(data)) as image:
+        with open_image(BytesIO(data)) as image:
             if image.has_transparency_data:  # PDF pages are white underneath
-                image = ImageOps.exif_transpose(image).convert("RGBA")
-                flat = Image.new("RGB", image.size, "white")
-                flat.paste(image, mask=image.getchannel("A"))
                 buffer = BytesIO()
+                flat = flatten(ImageOps.exif_transpose(image))
                 flat.save(buffer, "PNG", dpi=image.info.get("dpi", (96, 96)))
+                data = buffer.getvalue()
+            elif image.format in ("HEIF", "AVIF"):  # PDFs can't hold these as they are
+                buffer = BytesIO()
+                photo = ImageOps.exif_transpose(image).convert("RGB")
+                photo.save(buffer, "JPEG", quality=95, icc_profile=image.info.get("icc_profile"))
                 data = buffer.getvalue()
         return img2pdf.convert(data, **options)
     except Exception as error:  # img2pdf and Pillow have many kinds of errors for bad images

@@ -1,6 +1,6 @@
 # File Toolkit
 
-A personal file app that runs locally, so files never leave the computer. For now it works on PDFs: it can compress, merge and split them, extract, delete, rotate or reorder pages, and convert to and from images and text, from a desktop window or the command line.
+A personal file app that runs locally, so files never leave the computer. It can compress, merge and split PDFs, extract, delete, rotate or reorder pages, and convert PDFs to and from images and text. It can also convert and compress images. Use it from a desktop window or the command line.
 
 ## Install
 
