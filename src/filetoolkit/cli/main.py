@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from getpass import getpass
 from pathlib import Path
 
 from filetoolkit.core import deps
@@ -27,6 +28,9 @@ def main(argv: list[str] | None = None) -> int:
     inputs = args.pop("inputs")
     output_dir = args.pop("output_dir") or default_output_dir
     try:
+        for param in operations[command].params:
+            if param.kind == "password" and args[param.name] is None:
+                args[param.name] = ask_password(param)
         result = operations[command].execute(inputs, args, output_dir, show_progress)
     except (ToolkitError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)
@@ -64,11 +68,20 @@ def add_option(command: argparse.ArgumentParser, param) -> None:
     # Values stay as text here: Param.parse checks them, the same way as for the GUI.
     text = param.help if param.default is None else f"{param.help} (default: {param.default})"
     options = {"dest": param.name, "help": text.replace("%", "%%"), "required": param.required}
+    if param.kind == "password":
+        options["required"] = False  # main() asks for it, so it stays out of the command history
     if param.kind == "bool":
         options["action"] = argparse.BooleanOptionalAction
     elif param.kind == "choice":
         options["choices"] = param.choices
     command.add_argument(f"--{param.name.replace('_', '-')}", **options)
+
+
+def ask_password(param) -> str:
+    password = getpass("Password: ")
+    if param.confirm and getpass("Repeat the password: ") != password:
+        raise ToolkitError("The two passwords are different.")
+    return password
 
 
 def print_operations(operations: dict[str, Operation]) -> None:

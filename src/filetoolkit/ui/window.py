@@ -163,8 +163,9 @@ class Window(QWidget):
         self.run_button.setText(operation.name)
         self.files.hint = f"Drop {operation.input_kind.value} files here"
         self.files.viewport().update()
-        for id, form in self.forms.items():
-            form.setVisible(id == operation.id and bool(operation.params))
+        for form in self.forms.values():  # first, because two forms at once make the window grow
+            form.hide()
+        self.forms[operation.id].setVisible(bool(operation.params))
         # Pages need the space more than a list with one file does.
         self.files.setMaximumHeight(60 if self.forms[operation.id].shows_pages() else 16777215)
         self._update_run_button()

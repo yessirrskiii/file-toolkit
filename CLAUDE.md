@@ -42,9 +42,11 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/output.py`: safe output files
 - `core/pdf.py`: opens PDFs with clear errors, and copies pages between PDFs
 - `core/pdfium.py`: turns pages into pictures and text. PDFium can't do two things at once, so always open files with `open_document`
+- `core/stamp.py`: draws text and pictures on existing pages, the right way up
 - `core/images.py`: opens and saves pictures, including HEIC
 - `core/batch.py`: `convert_each` makes one new file per input, and skips the ones that fail
 - `core/ffmpeg.py`: `Media` reads video and audio files, and converts them with FFmpeg
+- `core/tesseract.py`: reads text in pictures, for OCR. Languages are in `%LOCALAPPDATA%\filetoolkit\tessdata`
 - `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\filetoolkit`
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
@@ -91,11 +93,12 @@ class Rotate(Operation):
 
 ## Conventions
 
-- Video and audio tests are skipped when FFmpeg isn't on PATH. Check that they really ran.
+- Video and audio tests are skipped when FFmpeg isn't on PATH, and OCR tests when Tesseract isn't installed. Check that they really ran.
 - In window tests, wait with `app.processEvents()` and `time.sleep()`. `QTest.qWait` blocks Python's background threads.
 - Import PDF libraries inside `run()`, never at the top of an operation's file. Otherwise the app can't start when one is missing. A test checks this.
 - Write every output through `OutputFiles`. It avoids overwriting, and removes partial files if the job fails.
 - Name outputs with the input's name plus `self.suffix`, because the user can change the suffix in the settings.
 - Copy pages between PDFs with `add_pages` or `copy_pages` from `core/pdf.py`, not `pages.append` or `pages.extend`. They keep bookmarks, links and forms, and leave nothing hidden from the other pages.
+- For secrets, use a `password` param. It stays out of the log and the settings file.
 - For problems the user can fix, raise `ToolkitError` with a message that names the file.
 - Call `progress(fraction, message)` regularly in long jobs. It is also how a job gets cancelled, so don't catch `Cancelled`.

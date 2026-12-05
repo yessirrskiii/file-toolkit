@@ -122,7 +122,7 @@ def test_errors_are_shown(app, window, make_pdf):
     window.add_files([make_pdf("secret.pdf", [100], password="test")])
     window.run_button.click()
     wait_until_done(app, window)
-    assert window.status.text() == "secret.pdf is password-protected."
+    assert window.status.text() == "secret.pdf is password-protected. Use Remove password first."
 
 
 def test_cancel(app, window, make_pdf, tmp_path):

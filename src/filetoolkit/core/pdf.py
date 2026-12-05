@@ -11,13 +11,18 @@ if TYPE_CHECKING:
     import pikepdf
 
 
-def open_pdf(path: Path) -> pikepdf.Pdf:
+def open_pdf(path: Path, password: str = "") -> pikepdf.Pdf:
     import pikepdf
 
     try:
-        return pikepdf.open(path)
+        pdf = pikepdf.open(path, password=password)
+        if "/Size" not in pdf.trailer:  # lost in some damaged files. Saving only updates it if it exists
+            pdf.trailer.Size = 0
+        return pdf
     except pikepdf.PasswordError:
-        raise ToolkitError(f"{path.name} is password-protected.") from None
+        if password:
+            raise ToolkitError(f"That isn't the password of {path.name}.") from None
+        raise ToolkitError(f"{path.name} is password-protected. Use Remove password first.") from None
     except pikepdf.PdfError as error:
         raise ToolkitError(f"{path.name} is damaged or not a PDF.") from error
 

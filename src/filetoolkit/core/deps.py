@@ -1,5 +1,6 @@
 """Optional tools that operations need, and how to check for them."""
 
+import os
 import shutil
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -11,13 +12,17 @@ class Dependency:
     hint: str
     module: str | None = None  # a Python package
     command: str | None = None  # a program on PATH
+    folder: str = ""  # where the program may be, if it isn't on PATH
 
     def installed(self) -> bool:
         if self.module and find_spec(self.module) is None:
             return False
-        if self.command and shutil.which(self.command) is None:
-            return False
-        return True
+        return not self.command or self.program() is not None
+
+    def program(self) -> str | None:
+        return shutil.which(self.command) or shutil.which(
+            self.command, path=os.path.expandvars(self.folder)
+        )
 
 
 DEPENDENCIES = {
@@ -44,6 +49,11 @@ DEPENDENCIES = {
     "ffmpeg": Dependency(
         command="ffmpeg",
         hint="To install FFmpeg: winget install --id Gyan.FFmpeg.Essentials. Then reopen the app.",
+    ),
+    "tesseract": Dependency(
+        command="tesseract",
+        folder=r"%ProgramFiles%\Tesseract-OCR",
+        hint="To install Tesseract: winget install --id tesseract-ocr.tesseract",
     ),
 }
 

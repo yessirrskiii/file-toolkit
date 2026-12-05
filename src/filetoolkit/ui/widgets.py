@@ -7,11 +7,14 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
+    QFileDialog,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -94,6 +97,29 @@ class FileList(QListWidget):
             painter.drawText(self.viewport().rect(), Qt.AlignmentFlag.AlignCenter, self.hint)
 
 
+class FilePicker(QWidget):
+    """A field for the path of one file, with a button to choose it."""
+
+    def __init__(self, path: str):
+        super().__init__()
+        self.path = QLineEdit(path)
+        self.path.setClearButtonEnabled(True)
+        button = QPushButton("Choose…")
+        button.clicked.connect(self._choose)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.path)
+        row.addWidget(button)
+
+    def _choose(self) -> None:
+        name, _ = QFileDialog.getOpenFileName(self, "Choose a file", self.path.text())
+        if name:
+            self.path.setText(str(Path(name)))
+
+    def value(self) -> str:
+        return self.path.text().strip().strip('"')  # Windows' "Copy as path" adds quotes
+
+
 class OptionsForm(QWidget):
     """Input fields for an operation's parameters."""
 
@@ -131,6 +157,8 @@ class OptionsForm(QWidget):
 def make_field(param: Param) -> QWidget:
     if param.kind == "order":
         field = PageOrder()
+    elif param.kind == "file":
+        field = FilePicker(param.default or "")
     elif param.kind == "bool":
         field = QCheckBox()
         field.setChecked(bool(param.default))
@@ -142,14 +170,18 @@ def make_field(param: Param) -> QWidget:
         field = QLineEdit("" if param.default is None else str(param.default))
         if param.kind == "pages":
             field.setPlaceholderText("1-3,5,8-end")
+        elif param.kind == "password":  # readable while typing, to catch mistakes
+            field.setEchoMode(QLineEdit.EchoMode.PasswordEchoOnEdit)
     return field
 
 
 def read_field(field: QWidget) -> Any:
-    if isinstance(field, PageOrder):
+    if isinstance(field, (PageOrder, FilePicker)):
         return field.value()
     if isinstance(field, QCheckBox):
         return field.isChecked()
     if isinstance(field, QComboBox):
         return field.currentText()
+    if field.echoMode() != QLineEdit.EchoMode.Normal:  # spaces can be part of a password
+        return field.text()
     return field.text().strip()

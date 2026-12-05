@@ -55,7 +55,7 @@ def _apply(operation: Operation, values: dict) -> None:
     suffix = values.pop("suffix", operation.suffix)
     if any(character in '<>:"/\\|?*' for character in suffix):
         raise ToolkitError(f"the suffix '{suffix}' can't be part of a file name.")
-    unknown = values.keys() - {param.name for param in operation.params}
+    unknown = values.keys() - {param.name for param in operation.params if param.kind != "password"}
     if unknown:
         raise ToolkitError(f"{operation.id} has no option '{min(unknown)}'.")
     operation.suffix = suffix
@@ -73,7 +73,7 @@ def create_settings_file(operations: dict[str, Operation]) -> None:
         "output_dir": "",
         "operations": {
             operation.id: {"suffix": operation.suffix}
-            | {param.name: param.default for param in operation.params}
+            | {param.name: param.default for param in operation.params if param.kind != "password"}
             for operation in operations.values()
         },
     }

@@ -34,7 +34,7 @@ class FileKind(Enum):
 @dataclass(frozen=True)
 class Param:
     name: str
-    kind: Literal["text", "pages", "order", "int", "float", "bool", "choice"]
+    kind: Literal["text", "pages", "order", "int", "float", "bool", "choice", "password", "file"]
     help: str
     default: Any = None
     required: bool = False
@@ -42,6 +42,7 @@ class Param:
     min: float | None = None
     max: float | None = None
     label: str = ""  # shown in the window; made from the name if empty
+    confirm: bool = False  # for passwords: the terminal asks twice, to catch typing mistakes
 
     def parse(self, value: Any) -> Any:
         """Turn a value from the CLI or the GUI into a checked one."""
@@ -118,7 +119,9 @@ class Operation(ABC):
         output_dir = output_dir or inputs[0].parent
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        logging.info("%s %s %s", self.id, [str(path) for path in inputs], checked)
+        secret = {param.name for param in self.params if param.kind == "password"}
+        shown = {name: value for name, value in checked.items() if name not in secret}
+        logging.info("%s %s %s", self.id, [str(path) for path in inputs], shown)
         try:
             result = self.run(inputs, checked, output_dir, progress)
         except (ToolkitError, Cancelled) as error:
