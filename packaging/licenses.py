@@ -50,6 +50,8 @@ def main(folder: Path) -> None:
         copied = 0
         for file in distribution(name).files or []:
             parts = [part.lower() for part in file.parts]
+            if file.suffix in (".py", ".pyc") or "__pycache__" in parts:
+                continue  # code, such as the packaging library's own "licenses" module
             in_folder = "licenses" in parts or "license" in parts  # one file per bundled part
             if in_folder or re.search(r"LICEN[CS]E|COPYING|NOTICE", file.name, re.IGNORECASE):
                 copied += 1

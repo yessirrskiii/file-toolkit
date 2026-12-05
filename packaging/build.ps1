@@ -1,4 +1,4 @@
-# Builds the packaged app: a folder and a zip in %LOCALAPPDATA%\filetoolkit-build, outside OneDrive.
+# Builds the packaged app: a folder and a zip in %LOCALAPPDATA%\filetoolkit-build.
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 $ErrorActionPreference = 'Stop'
 

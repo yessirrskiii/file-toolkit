@@ -12,7 +12,7 @@ A personal, local app for Windows that works on files, extended over many sessio
 
 ## Project log
 
-The log is in the Obsidian vault, not in this repo: `C:\Users\andre\OneDrive\Documents\Projects\Projects\FILE TOOLKIT`
+The log is in an Obsidian vault, not in this repo. Its folder is in `CLAUDE.local.md`, which isn't committed.
 
 - `Roadmap.md`: current status and what's next. Read it first.
 - `Features.md`: how to use each feature. **Whenever a feature is added or changed, update it** with the syntax, the different ways to use the feature (for example, compress has presets and a custom DPI), and its limits. Write it for the user, with an example command for each way.
