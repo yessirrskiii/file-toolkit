@@ -10,6 +10,8 @@ A Windows file app that runs locally, so files never leave the computer. It can 
 
 The app isn't signed, so Windows may show "Windows protected your PC" the first time. Click **More info**, then **Run anyway**.
 
+If instead it says that a file such as `zlib.dll` "is not designed to run on Windows or contains an error" (error `0xc0e90002`), the file isn't damaged: Windows 11's **Smart App Control** is blocking the app because it isn't signed. Smart App Control can't make an exception for one app, so the only way to run File Toolkit is to turn it off: Settings → Privacy & security → Windows Security → App & browser control → Smart App Control settings → Off. Windows usually can't turn it back on without a reset, so decide before you do it. Antivirus and SmartScreen keep working.
+
 PDF and image tools work at once. Video and audio need FFmpeg, and OCR needs Tesseract. Install them in a terminal, then reopen the app:
 
 ```powershell
