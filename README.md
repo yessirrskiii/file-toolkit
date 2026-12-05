@@ -27,7 +27,7 @@ The environment lives outside this folder, so OneDrive doesn't sync it.
 
 ## Use
 
-Double-click `run.bat` in this folder, or open **File Toolkit** from the desktop. The desktop shortcut points to `filetoolkit-gui.exe` in the environment's `Scripts` folder.
+Open **File Toolkit** from the desktop. The desktop shortcut points to the packaged app in `%LOCALAPPDATA%\filetoolkit-build\dist\File Toolkit` (see Package below), so it shows code changes only after a rebuild. To run the code as it is now, double-click `run.bat` in this folder, which uses the conda environment.
 
 From the terminal:
 
@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 conda run -n filetoolkit python packaging\smoke_test.py
 ```
 
-The folder and a zip go to `%LOCALAPPDATA%\filetoolkit-build`, outside OneDrive. The last command checks the packaged app without conda on PATH. FFmpeg and Tesseract aren't packaged: the other PC installs them with winget, as above.
+The folder and a zip go to `%LOCALAPPDATA%\filetoolkit-build`, outside OneDrive. Close the app before building, because the build replaces the folder the desktop shortcut opens. The last command checks the packaged app without conda on PATH. FFmpeg and Tesseract aren't packaged: the other PC installs them with winget, as above.
 
 ## Test
 
