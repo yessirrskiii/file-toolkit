@@ -4,7 +4,7 @@ import sys
 import pytest
 
 from filetoolkit.cli.main import build_parser, main
-from filetoolkit.core.app_files import apply_settings, create_settings_file
+from filetoolkit.core.app_files import apply_settings, save_settings
 from filetoolkit.core.base import Operation, Param, Result, ToolkitError
 from filetoolkit.core.output import OutputFiles
 from filetoolkit.core.pages import parse_pages, parse_ranges
@@ -127,9 +127,15 @@ def test_starts_without_any_optional_dependency():
     assert "Merge is unavailable" in done.stderr
 
 
-def test_new_settings_file_changes_nothing():
-    create_settings_file(load_operations())
+def test_saving_the_built_in_settings_changes_nothing():
+    built_in = load_operations()
+    values = {
+        id: {"suffix": operation.suffix} | {param.name: param.default for param in operation.params}
+        for id, operation in built_in.items()
+    }
+    save_settings("", values, built_in)
     operations = load_operations()
     assert apply_settings(operations) is None
-    for id, operation in load_operations().items():
+    for id, operation in built_in.items():
         assert operations[id].params == operation.params
+        assert operations[id].suffix == operation.suffix

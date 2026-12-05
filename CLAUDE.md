@@ -51,7 +51,7 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\filetoolkit`
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
-- `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background
+- `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background, `ui/settings.py` is the settings screen
 
 Interfaces call `operation.execute()`, which checks the inputs and then calls `run()`. Given several files, an operation with `max_inputs = 1` runs once per file, so `run()` always gets one. Set `batch = False` if its options only make sense for one file, as in reorder.
 

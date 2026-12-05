@@ -9,6 +9,9 @@ from pathlib import Path
 
 from filetoolkit.core.base import Operation, ToolkitError
 
+# Options without a saved default: secrets, and page orders that belong to one file
+UNSAVED = ("password", "order")
+
 
 def app_folder() -> Path:
     folder = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "filetoolkit"
@@ -53,9 +56,8 @@ def apply_settings(operations: dict[str, Operation]) -> Path | None:
 
 def _apply(operation: Operation, values: dict) -> None:
     suffix = values.pop("suffix", operation.suffix)
-    if any(character in '<>:"/\\|?*' for character in suffix):
-        raise ToolkitError(f"the suffix '{suffix}' can't be part of a file name.")
-    unknown = values.keys() - {param.name for param in operation.params if param.kind != "password"}
+    _check_suffix(suffix)
+    unknown = values.keys() - {param.name for param in operation.params if param.kind not in UNSAVED}
     if unknown:
         raise ToolkitError(f"{operation.id} has no option '{min(unknown)}'.")
     operation.suffix = suffix
@@ -67,14 +69,47 @@ def _apply(operation: Operation, values: dict) -> None:
     )
 
 
-def create_settings_file(operations: dict[str, Operation]) -> None:
-    """Write the current defaults to settings.json, as a starting point for editing."""
-    settings = {
-        "output_dir": "",
-        "operations": {
-            operation.id: {"suffix": operation.suffix}
-            | {param.name: param.default for param in operation.params if param.kind != "password"}
-            for operation in operations.values()
-        },
-    }
-    settings_file().write_text(json.dumps(settings, indent=2), encoding="utf-8")
+def _check_suffix(suffix: str) -> None:
+    if any(character in '<>:"/\\|?*' for character in suffix):
+        raise ToolkitError(f"the ending '{suffix}' can't be part of a file name.")
+
+
+def save_settings(output_dir: str, values: dict[str, dict], built_in: dict[str, Operation]) -> None:
+    """Save the settings screen. Only what differs from the built-in defaults is kept.
+
+    values has, for each operation id, its "suffix" and its options as the screen shows them.
+    Other parts of settings.json stay as they are.
+    """
+    operations = {}
+    for id, given in values.items():
+        operation = built_in[id]
+        given = dict(given)
+        suffix = given.pop("suffix", operation.suffix)
+        changed = {}
+        try:
+            _check_suffix(suffix)
+            if suffix != operation.suffix:
+                changed["suffix"] = suffix
+            for param in operation.params:
+                if param.kind in UNSAVED or given.get(param.name) in (None, ""):
+                    continue  # empty: keep the built-in default, even for a required option
+                value = param.parse(given[param.name])
+                if value != param.default:
+                    changed[param.name] = value
+        except ToolkitError as error:
+            raise ToolkitError(f"{operation.name}: {error}") from None
+        if changed:
+            operations[id] = changed
+    settings = _read_settings()
+    settings["output_dir"] = output_dir.strip().strip('"')
+    settings["operations"] = operations
+    settings_file().write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _read_settings() -> dict:
+    """The settings as saved, or nothing if the file is missing or broken."""
+    try:
+        settings = json.loads(settings_file().read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return settings if isinstance(settings, dict) else {}

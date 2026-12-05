@@ -19,11 +19,12 @@ from PySide6.QtWidgets import (
 )
 
 from filetoolkit.core import deps
-from filetoolkit.core.app_files import apply_settings, create_settings_file, log_file, settings_file
+from filetoolkit.core.app_files import apply_settings, log_file
 from filetoolkit.core.base import Operation, ToolkitError
 from filetoolkit.core.files import EXTENSIONS, expand, fits
 from filetoolkit.core.registry import load_operations
 from filetoolkit.ui.job import Job
+from filetoolkit.ui.settings import SettingsDialog
 from filetoolkit.ui.widgets import FileList, OptionsForm, muted_label
 
 
@@ -36,20 +37,27 @@ class Window(QWidget):
         self.operations = load_operations()
         self.job: Job | None = None
         self.outputs: list[Path] = []
-        try:
-            output_dir, settings_error = apply_settings(self.operations), ""
-        except ToolkitError as error:
-            output_dir, settings_error = None, str(error)
+        settings_error = self._apply_settings()
 
         layout = QHBoxLayout(self)
         layout.addLayout(self._build_sidebar())
         layout.addLayout(self._build_main_area(), stretch=1)
-        self.output_dir.setText(str(output_dir or ""))
+        self.output_dir.setText(self.default_output_dir)
 
         self.sidebar.currentItemChanged.connect(lambda *_: self._show_operation())
         self.sidebar.setCurrentRow(1)  # row 0 is a category title
         if settings_error:
             self.status.setText(settings_error)
+
+    def _apply_settings(self) -> str:
+        """Use the saved settings. Returns the problem with them, if there is one."""
+        try:
+            output_dir = apply_settings(self.operations)
+        except ToolkitError as error:
+            self.default_output_dir = ""
+            return str(error)
+        self.default_output_dir = str(output_dir or "")
+        return ""
 
     # Building the window
 
@@ -70,7 +78,8 @@ class Window(QWidget):
         column = QVBoxLayout()
         self.sidebar.setFixedWidth(180)
         column.addWidget(self.sidebar)
-        column.addWidget(self._button("Settings file", self._open_settings))
+        self.settings_button = self._button("Settings", self.open_settings)
+        column.addWidget(self.settings_button)
         column.addWidget(self._button("Log file", lambda: open_path(log_file())))
         return column
 
@@ -131,6 +140,7 @@ class Window(QWidget):
         column.addLayout(output_row)
         column.addWidget(self.progress)
         column.addLayout(bottom_row)
+        self.main_column = column
         self._show_result([])
         self._show_running(False)
         return column
@@ -266,6 +276,7 @@ class Window(QWidget):
         self.cancel_button.setEnabled(running)
         self.run_button.setVisible(not running)
         self.sidebar.setEnabled(not running)
+        self.settings_button.setEnabled(not running)
         self.files.setEnabled(not running)
         self.file_buttons.setEnabled(not running)
 
@@ -280,11 +291,22 @@ class Window(QWidget):
             self.job.wait()
         super().closeEvent(event)
 
-    def _open_settings(self) -> None:
-        if not settings_file().exists():
-            create_settings_file(self.operations)
-        open_path(settings_file())
-        self.status.setText("Changes to the settings apply the next time you open the app.")
+    def open_settings(self) -> None:
+        dialog = SettingsDialog(self.operations, load_operations(), self.default_output_dir, self)
+        if dialog.exec():
+            self.reload_settings()
+
+    def reload_settings(self) -> None:
+        """Use the settings just saved, without restarting. Typed options go back to the new defaults."""
+        self.operations = load_operations()
+        error = self._apply_settings()
+        for id, old in self.forms.items():
+            new = self.forms[id] = OptionsForm(self.operations[id])
+            self.main_column.replaceWidget(old, new)
+            old.deleteLater()
+        self.output_dir.setText(self.default_output_dir)
+        self._show_operation()
+        self.status.setText(error or "Settings saved.")
 
 
 def open_path(path: Path) -> None:

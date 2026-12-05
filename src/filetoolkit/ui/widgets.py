@@ -123,12 +123,15 @@ class FilePicker(QWidget):
 class OptionsForm(QWidget):
     """Input fields for an operation's parameters."""
 
-    def __init__(self, operation: Operation):
+    def __init__(self, operation: Operation, skip: tuple[str, ...] = ()):
+        """skip: kinds of parameters to leave out."""
         super().__init__()
         self.fields: dict[str, QWidget] = {}
         layout = QFormLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         for param in operation.params:
+            if param.kind in skip:
+                continue
             field = self.fields[param.name] = make_field(param)
             if isinstance(field, PageOrder):
                 layout.addRow(muted_label("Drag the pages into the order you want."))
