@@ -8,6 +8,7 @@ from pathlib import Path
 from filetoolkit.core import deps
 from filetoolkit.core.app_files import apply_settings, start_logging
 from filetoolkit.core.base import Operation, ToolkitError
+from filetoolkit.core.files import expand
 from filetoolkit.core.registry import load_operations
 
 
@@ -28,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     inputs = args.pop("inputs")
     output_dir = args.pop("output_dir") or default_output_dir
     try:
+        inputs = expand(inputs, operations[command].input_kind)
         for param in operations[command].params:
             if param.kind == "password" and args[param.name] is None:
                 args[param.name] = ask_password(param)
@@ -54,7 +56,7 @@ def build_parser(operations: dict[str, Operation]) -> argparse.ArgumentParser:
             operation.id, help=operation.description, description=operation.description
         )
         command.add_argument(
-            "inputs", nargs="+", type=Path, metavar="file", help=f"{operation.input_kind.value} file"
+            "inputs", nargs="+", type=Path, metavar="file", help=f"{operation.input_kind.value} file or folder"
         )
         command.add_argument(
             "-o", "--output-dir", type=Path, help="Output folder (default: next to the first file)"

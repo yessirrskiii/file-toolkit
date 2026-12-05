@@ -45,6 +45,7 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/stamp.py`: draws text and pictures on existing pages, the right way up
 - `core/images.py`: opens and saves pictures, including HEIC
 - `core/batch.py`: `convert_each` makes one new file per input, and skips the ones that fail
+- `core/files.py`: the file names each kind of input has, and `expand`, which turns folders into their files
 - `core/ffmpeg.py`: `Media` reads video and audio files, and converts them with FFmpeg
 - `core/tesseract.py`: reads text in pictures, for OCR. Languages are in `%LOCALAPPDATA%\filetoolkit\tessdata`
 - `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\filetoolkit`
@@ -52,7 +53,7 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `cli/main.py`: the command line
 - `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background
 
-Interfaces call `operation.execute()`, which checks the inputs and then calls `run()`.
+Interfaces call `operation.execute()`, which checks the inputs and then calls `run()`. Given several files, an operation with `max_inputs = 1` runs once per file, so `run()` always gets one. Set `batch = False` if its options only make sense for one file, as in reorder.
 
 ## How to add an operation
 

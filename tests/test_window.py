@@ -151,7 +151,7 @@ def test_wrong_files(window, make_pdf, tmp_path):
     assert window.files.count() == 2
     assert "notes.txt" in window.status.text()
 
-    choose(window, "Compress")
+    choose(window, "Reorder")  # the only one-file tool that can't take several
     assert not window.run_button.isEnabled()
     assert "Remove the others" in window.status.text()
 

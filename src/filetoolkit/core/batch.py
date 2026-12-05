@@ -48,13 +48,14 @@ def convert_each(
             if note:
                 notes.append(note)
         if failed and not after:
-            raise ToolkitError(_short(notes))
+            raise ToolkitError(shorten(notes))
     if only_smaller and after:
         notes.insert(0, size_change(before, after))
-    return Result(out.paths, _short(notes))
+    return Result(out.paths, shorten(notes))
 
 
-def _short(notes: list[str]) -> str:
+def shorten(notes: list[str]) -> str:
+    """Join notes for the user, but only the first few. The log gets them all."""
     for note in notes:
         logging.info(note)
     if len(notes) > MAX_NOTES:

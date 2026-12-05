@@ -10,6 +10,7 @@ class Reorder(Operation):
     description = "Change the order of the pages."
     category = "PDF"
     suffix = "_reordered"
+    batch = False  # the new order belongs to one file
     requires = ("pikepdf",)
     params = (
         Param(

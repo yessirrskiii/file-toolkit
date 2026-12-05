@@ -20,23 +20,12 @@ from PySide6.QtWidgets import (
 
 from filetoolkit.core import deps
 from filetoolkit.core.app_files import apply_settings, create_settings_file, log_file, settings_file
-from filetoolkit.core.base import FileKind, Operation, ToolkitError
+from filetoolkit.core.base import Operation, ToolkitError
+from filetoolkit.core.files import EXTENSIONS, expand, fits
 from filetoolkit.core.registry import load_operations
 from filetoolkit.ui.job import Job
 from filetoolkit.ui.widgets import FileList, OptionsForm, muted_label
 
-VIDEO = (
-    *(".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".flv"),
-    *(".mpg", ".mpeg", ".ts", ".mts", ".m2ts", ".3gp"),
-)
-AUDIO = (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac", ".wma", ".aiff", ".aif")
-EXTENSIONS = {
-    FileKind.PDF: (".pdf",),
-    FileKind.IMAGE: (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".avif", ".heic", ".heif"),
-    FileKind.TEXT: (".txt",),
-    FileKind.VIDEO: VIDEO,
-    FileKind.AUDIO: (*AUDIO, *VIDEO),
-}
 
 
 class Window(QWidget):
@@ -100,6 +89,7 @@ class Window(QWidget):
         file_row = QHBoxLayout(self.file_buttons)
         file_row.setContentsMargins(0, 0, 0, 0)
         file_row.addWidget(self._button("Add files…", self._choose_files))
+        file_row.addWidget(self._button("Add folder…", self._choose_folder))
         file_row.addWidget(self._button("Remove selected", self.files.remove_selected))
         file_row.addWidget(self._button("Clear", self.files.clear))
         file_row.addStretch()
@@ -171,22 +161,37 @@ class Window(QWidget):
         self._update_run_button()
 
     def add_files(self, paths: list[Path]) -> None:
-        kind = self.operation.input_kind
-        good = [path for path in paths if path.suffix.lower() in EXTENSIONS[kind] and path.is_file()]
-        wrong_kind = any(path.suffix.lower() not in EXTENSIONS[kind] for path in self.files.paths())
-        if good and (wrong_kind or self.operation.max_inputs == 1):
+        """Add files, and the files inside folders. A tool that takes one file starts afresh."""
+        operation = self.operation
+        kind = operation.input_kind
+        found, problems = [], []
+        for path in paths:
+            try:
+                found += expand([path], kind)
+            except ToolkitError as error:  # a folder without such files
+                problems.append(str(error))
+        good = [path for path in found if fits(path, kind) and path.is_file()]
+        wrong_kind = any(not fits(path, kind) for path in self.files.paths())
+        if good and (wrong_kind or (operation.max_inputs == 1 and not operation.batch)):
             self.files.clear()
         for path in good:
             self.files.add(path)
-        skipped = [path.name for path in paths if path not in good]
+        skipped = [path.name for path in found if path not in good]
         if skipped:
-            self.status.setText(f"This only takes {kind.value} files. Skipped: {', '.join(skipped)}")
+            problems.append(f"This only takes {kind.value} files. Skipped: {', '.join(skipped)}")
+        if problems:
+            self.status.setText("\n".join(problems))
 
     def _choose_files(self) -> None:
         kind = self.operation.input_kind
         pattern = " ".join(f"*{extension}" for extension in EXTENSIONS[kind])
         names, _ = QFileDialog.getOpenFileNames(self, "Add files", "", f"{kind.value} files ({pattern})")
         self.add_files([Path(name) for name in names])
+
+    def _choose_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Add the files of a folder")
+        if folder:
+            self.add_files([Path(folder)])
 
     def _choose_output_dir(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Save in", self.output_dir.text())
@@ -212,9 +217,10 @@ class Window(QWidget):
         if count < operation.min_inputs:
             files = "file" if operation.min_inputs == 1 else "files"
             return f"Add at least {operation.min_inputs} {operation.input_kind.value} {files}."
-        if operation.max_inputs is not None and count > operation.max_inputs:
+        several_allowed = operation.max_inputs is None or (operation.max_inputs == 1 and operation.batch)
+        if not several_allowed and count > operation.max_inputs:
             return f"{operation.name} takes {operation.max_inputs} file at a time. Remove the others."
-        if any(path.suffix.lower() not in EXTENSIONS[operation.input_kind] for path in self.files.paths()):
+        if any(not fits(path, operation.input_kind) for path in self.files.paths()):
             return f"{operation.name} only takes {operation.input_kind.value} files."
         return ""
 
@@ -287,3 +293,4 @@ def open_path(path: Path) -> None:
 
 def show_in_folder(path: Path) -> None:
     subprocess.Popen(f'explorer /select,"{path}"')
+
