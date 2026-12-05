@@ -127,6 +127,7 @@ class OptionsForm(QWidget):
         """skip: kinds of parameters to leave out."""
         super().__init__()
         self.fields: dict[str, QWidget] = {}
+        self.params = {param.name: param for param in operation.params}
         layout = QFormLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         for param in operation.params:
@@ -156,6 +157,14 @@ class OptionsForm(QWidget):
     def values(self) -> dict[str, Any]:
         return {name: read_field(field) for name, field in self.fields.items()}
 
+    def show_values(self, values: dict[str, Any]) -> None:
+        """Show these values, and the defaults for the options they don't have.
+
+        Passwords and page orders are never saved, so they stay as typed."""
+        for name, field in self.fields.items():
+            if self.params[name].kind not in ("password", "order"):
+                write_field(field, values.get(name, self.params[name].default))
+
 
 def make_field(param: Param) -> QWidget:
     if param.kind == "order":
@@ -176,6 +185,17 @@ def make_field(param: Param) -> QWidget:
         elif param.kind == "password":  # readable while typing, to catch mistakes
             field.setEchoMode(QLineEdit.EchoMode.PasswordEchoOnEdit)
     return field
+
+
+def write_field(field: QWidget, value: Any) -> None:
+    if isinstance(field, FilePicker):
+        field.path.setText(value or "")
+    elif isinstance(field, QCheckBox):
+        field.setChecked(bool(value))
+    elif isinstance(field, QComboBox):
+        field.setCurrentText(str(value))
+    else:
+        field.setText("" if value is None else str(value))
 
 
 def read_field(field: QWidget) -> Any:

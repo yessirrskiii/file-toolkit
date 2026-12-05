@@ -6,8 +6,10 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -22,26 +24,30 @@ from filetoolkit.core import deps
 from filetoolkit.core.app_files import apply_settings, log_file
 from filetoolkit.core.base import Operation, ToolkitError
 from filetoolkit.core.files import EXTENSIONS, expand, fits
+from filetoolkit.core.pipeline import Pipeline, load_pipelines
 from filetoolkit.core.registry import load_operations
+from filetoolkit.core.saved_options import delete_options, savable, save_options, saved_names, saved_values
 from filetoolkit.ui.job import Job
+from filetoolkit.ui.pipelines import PipelineDialog
 from filetoolkit.ui.settings import SettingsDialog
 from filetoolkit.ui.widgets import FileList, OptionsForm, muted_label
 
-
+CHOOSE = "Choose…"  # first item of the saved options list
 
 class Window(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("File Toolkit")
         self.resize(860, 730)
-        self.operations = load_operations()
         self.job: Job | None = None
         self.outputs: list[Path] = []
-        settings_error = self._apply_settings()
+        settings_error = self._load()
 
         layout = QHBoxLayout(self)
         layout.addLayout(self._build_sidebar())
         layout.addLayout(self._build_main_area(), stretch=1)
+        self._fill_sidebar("")
+        self._fill_forms()
         self.output_dir.setText(self.default_output_dir)
 
         self.sidebar.currentItemChanged.connect(lambda *_: self._show_operation())
@@ -49,20 +55,41 @@ class Window(QWidget):
         if settings_error:
             self.status.setText(settings_error)
 
-    def _apply_settings(self) -> str:
-        """Use the saved settings. Returns the problem with them, if there is one."""
+    def _load(self) -> str:
+        """Load the tools with the saved settings, then the pipelines. Returns the problems, if any."""
+        self.operations = load_operations()
         try:
             output_dir = apply_settings(self.operations)
         except ToolkitError as error:
             self.default_output_dir = ""
             return str(error)
         self.default_output_dir = str(output_dir or "")
-        return ""
+        pipelines, problems = load_pipelines(self.operations)
+        self.operations |= pipelines
+        return "\n".join(problems)
+
+    def tools(self) -> dict[str, Operation]:
+        """The built-in tools, without the pipelines."""
+        return {id: op for id, op in self.operations.items() if not isinstance(op, Pipeline)}
 
     # Building the window
 
     def _build_sidebar(self) -> QVBoxLayout:
         self.sidebar = QListWidget()
+        column = QVBoxLayout()
+        self.sidebar.setFixedWidth(180)
+        column.addWidget(self.sidebar)
+        self.pipelines_button = self._button("Pipelines…", self.open_pipelines)
+        self.settings_button = self._button("Settings", self.open_settings)
+        column.addWidget(self.pipelines_button)
+        column.addWidget(self.settings_button)
+        column.addWidget(self._button("Log file", lambda: open_path(log_file())))
+        return column
+
+    def _fill_sidebar(self, select: str) -> None:
+        """List the tools by category, and choose the one with the id select, if it is there."""
+        self.sidebar.blockSignals(True)
+        self.sidebar.clear()
         by_category: dict[str, list[Operation]] = {}
         for operation in self.operations.values():
             by_category.setdefault(operation.category, []).append(operation)
@@ -74,14 +101,9 @@ class Window(QWidget):
                 item = QListWidgetItem(f"   {operation.name}")
                 item.setData(Qt.ItemDataRole.UserRole, operation.id)
                 self.sidebar.addItem(item)
-
-        column = QVBoxLayout()
-        self.sidebar.setFixedWidth(180)
-        column.addWidget(self.sidebar)
-        self.settings_button = self._button("Settings", self.open_settings)
-        column.addWidget(self.settings_button)
-        column.addWidget(self._button("Log file", lambda: open_path(log_file())))
-        return column
+                if operation.id == select:
+                    self.sidebar.setCurrentItem(item)
+        self.sidebar.blockSignals(False)
 
     def _build_main_area(self) -> QVBoxLayout:
         self.title = QLabel()
@@ -103,7 +125,23 @@ class Window(QWidget):
         file_row.addWidget(self._button("Clear", self.files.clear))
         file_row.addStretch()
 
-        self.forms = {id: OptionsForm(operation) for id, operation in self.operations.items()}
+        self.saved = QComboBox()
+        self.saved.setMinimumWidth(200)
+        self.saved.activated.connect(lambda: self.use_saved(self.saved.currentData()))
+        self.saved_row = QWidget()
+        saved_row = QHBoxLayout(self.saved_row)
+        saved_row.setContentsMargins(0, 0, 0, 0)
+        saved_row.addWidget(QLabel("Saved options"))
+        saved_row.addWidget(self.saved)
+        saved_row.addWidget(self._button("Save as…", self._ask_saved_name))
+        self.delete_saved_button = self._button("Delete", lambda: self.delete_saved(self.saved.currentData()))
+        saved_row.addWidget(self.delete_saved_button)
+        saved_row.addStretch()
+
+        self.forms: dict[str, OptionsForm] = {}
+        self.form_area = QWidget()
+        self.form_column = QVBoxLayout(self.form_area)
+        self.form_column.setContentsMargins(0, 0, 0, 0)
 
         self.output_dir = QLineEdit()
         self.output_dir.setPlaceholderText("Next to the first file")
@@ -134,16 +172,24 @@ class Window(QWidget):
         column.addWidget(self.description)
         column.addWidget(self.files, stretch=1)
         column.addWidget(self.file_buttons)
-        for form in self.forms.values():
-            form.hide()
-            column.addWidget(form)
+        column.addWidget(self.saved_row)
+        column.addWidget(self.form_area)
         column.addLayout(output_row)
         column.addWidget(self.progress)
         column.addLayout(bottom_row)
-        self.main_column = column
         self._show_result([])
         self._show_running(False)
         return column
+
+    def _fill_forms(self) -> None:
+        """One options form per tool. Only the chosen tool's form is shown."""
+        for form in self.forms.values():
+            self.form_column.removeWidget(form)
+            form.deleteLater()
+        self.forms = {id: OptionsForm(operation) for id, operation in self.operations.items()}
+        for form in self.forms.values():
+            form.hide()
+            self.form_column.addWidget(form)
 
     def _button(self, text: str, action) -> QPushButton:
         button = QPushButton(text)
@@ -154,7 +200,9 @@ class Window(QWidget):
 
     @property
     def operation(self) -> Operation:
-        return self.operations[self.sidebar.currentItem().data(Qt.ItemDataRole.UserRole)]
+        item = self.sidebar.currentItem()
+        id = item.data(Qt.ItemDataRole.UserRole) if item else None
+        return self.operations[id] if id in self.operations else next(iter(self.operations.values()))
 
     def _show_operation(self) -> None:
         operation = self.operation
@@ -166,6 +214,9 @@ class Window(QWidget):
         for form in self.forms.values():  # first, because two forms at once make the window grow
             form.hide()
         self.forms[operation.id].setVisible(bool(operation.params))
+        self.form_area.setVisible(bool(operation.params))  # empty, it would still take space
+        self.saved_row.setVisible(savable(operation))
+        self._fill_saved("")
         # Pages need the space more than a list with one file does.
         self.files.setMaximumHeight(60 if self.forms[operation.id].shows_pages() else 16777215)
         self._update_run_button()
@@ -277,6 +328,8 @@ class Window(QWidget):
         self.run_button.setVisible(not running)
         self.sidebar.setEnabled(not running)
         self.settings_button.setEnabled(not running)
+        self.pipelines_button.setEnabled(not running)
+        self.saved_row.setEnabled(not running)
         self.files.setEnabled(not running)
         self.file_buttons.setEnabled(not running)
 
@@ -291,22 +344,76 @@ class Window(QWidget):
             self.job.wait()
         super().closeEvent(event)
 
-    def open_settings(self) -> None:
-        dialog = SettingsDialog(self.operations, load_operations(), self.default_output_dir, self)
-        if dialog.exec():
-            self.reload_settings()
+    # Saved options
 
-    def reload_settings(self) -> None:
+    def _fill_saved(self, select: str) -> None:
+        self.saved.clear()
+        self.saved.addItem(CHOOSE, "")
+        for name in saved_names(self.operation.id):
+            self.saved.addItem(name, name)
+        self.saved.setCurrentIndex(max(self.saved.findData(select), 0))
+        self.delete_saved_button.setEnabled(bool(select))
+
+    def use_saved(self, name: str) -> None:
+        """Fill the options form with a set of saved options."""
+        self.delete_saved_button.setEnabled(bool(name))
+        if not name:
+            return
+        try:
+            values = saved_values(self.operation, name)
+        except ToolkitError as error:
+            self.status.setText(str(error))
+            return
+        self.forms[self.operation.id].show_values(values)
+        self.status.setText(f"Using the saved options {name}.")
+
+    def _ask_saved_name(self) -> None:
+        name, ok = QInputDialog.getText(self, "Save options", "Name for these options:", text=self.saved.currentData())
+        if ok:
+            self.save_saved(name)
+
+    def save_saved(self, name: str) -> None:
+        try:
+            name = save_options(self.operation, name, self.forms[self.operation.id].values())
+        except (ToolkitError, OSError) as error:
+            self.status.setText(str(error))
+            return
+        self._fill_saved(name)
+        self.status.setText(f"Saved the options as {name}.")
+
+    def delete_saved(self, name: str) -> None:
+        try:
+            delete_options(self.operation, name)
+        except (ToolkitError, OSError) as error:
+            self.status.setText(str(error))
+            return
+        self._fill_saved("")
+        self.status.setText(f"Deleted the saved options {name}.")
+
+    # Settings and pipelines
+
+    def open_settings(self) -> None:
+        dialog = SettingsDialog(self.tools(), load_operations(), self.default_output_dir, self)
+        if dialog.exec():
+            self.reload_settings("Settings saved.")
+
+    def open_pipelines(self) -> None:
+        dialog = PipelineDialog(self.tools(), self)
+        dialog.exec()
+        if dialog.changed:
+            self.reload_settings("Pipelines saved.")
+
+    def reload_settings(self, message: str = "Settings saved.") -> None:
         """Use the settings just saved, without restarting. Typed options go back to the new defaults."""
-        self.operations = load_operations()
-        error = self._apply_settings()
-        for id, old in self.forms.items():
-            new = self.forms[id] = OptionsForm(self.operations[id])
-            self.main_column.replaceWidget(old, new)
-            old.deleteLater()
+        current = self.operation.id
+        error = self._load()
+        self._fill_forms()
+        self._fill_sidebar(current)
+        if not self.sidebar.currentItem():  # a pipeline that was deleted
+            self.sidebar.setCurrentRow(1)
         self.output_dir.setText(self.default_output_dir)
         self._show_operation()
-        self.status.setText(error or "Settings saved.")
+        self.status.setText(error or message)
 
 
 def open_path(path: Path) -> None:

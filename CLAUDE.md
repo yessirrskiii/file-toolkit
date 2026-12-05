@@ -49,9 +49,11 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/ffmpeg.py`: `Media` reads video and audio files, and converts them with FFmpeg
 - `core/tesseract.py`: reads text in pictures, for OCR. Languages are in `%LOCALAPPDATA%\filetoolkit\tessdata`
 - `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\filetoolkit`
+- `core/saved_options.py`: named sets of a tool's options (presets), in settings.json
+- `core/pipeline.py`: `Pipeline`, an operation that runs several tools in a row. `load_pipelines` makes them from settings.json, after the settings are applied
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
-- `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background, `ui/settings.py` is the settings screen
+- `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background, `ui/settings.py` is the settings screen, `ui/pipelines.py` the pipeline editor
 
 Interfaces call `operation.execute()`, which checks the inputs and then calls `run()`. Given several files, an operation with `max_inputs = 1` runs once per file, so `run()` always gets one. Set `batch = False` if its options only make sense for one file, as in reorder.
 

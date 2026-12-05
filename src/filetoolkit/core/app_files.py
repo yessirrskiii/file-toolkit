@@ -100,16 +100,32 @@ def save_settings(output_dir: str, values: dict[str, dict], built_in: dict[str, 
             raise ToolkitError(f"{operation.name}: {error}") from None
         if changed:
             operations[id] = changed
-    settings = _read_settings()
+    settings = read_settings()
     settings["output_dir"] = output_dir.strip().strip('"')
     settings["operations"] = operations
+    write_settings(settings)
+
+
+def write_settings(settings: dict) -> None:
     settings_file().write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def _read_settings() -> dict:
-    """The settings as saved, or nothing if the file is missing or broken."""
+def read_settings(strict: bool = False) -> dict:
+    """The settings as saved, or nothing if the file is missing.
+
+    A broken file also gives nothing, unless strict is set: then it raises, so that saving
+    one part doesn't throw away the rest.
+    """
+    if strict and not settings_file().exists():
+        return {}
     try:
         settings = json.loads(settings_file().read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        if strict:
+            raise ToolkitError(f"There is a mistake in {settings_file()}: {error}") from None
         return {}
-    return settings if isinstance(settings, dict) else {}
+    if not isinstance(settings, dict):
+        if strict:
+            raise ToolkitError(f"There is a mistake in {settings_file()}: it isn't a list of settings.")
+        return {}
+    return settings
