@@ -29,7 +29,11 @@ Don't commit in the vault. It has its own backup.
 conda run -n filetoolkit filetoolkit list
 conda run -n filetoolkit filetoolkit-gui
 conda run -n filetoolkit python -m pytest
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+conda run -n filetoolkit python packaging\smoke_test.py
 ```
+
+The last two build the packaged app in `%LOCALAPPDATA%\filetoolkit-build` and check it. Run them from the Bash tool: the PowerShell tool may see a different `%LOCALAPPDATA%`, without the OCR languages. After adding a library or a program, rebuild and run the check, and add the new tool to it if it needs one.
 
 Setup is in `README.md`. Plain `python` may point to another conda env, so always use the `filetoolkit` one.
 
@@ -47,13 +51,14 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/batch.py`: `convert_each` makes one new file per input, and skips the ones that fail
 - `core/files.py`: the file names each kind of input has, and `expand`, which turns folders into their files
 - `core/ffmpeg.py`: `Media` reads video and audio files, and converts them with FFmpeg
-- `core/tesseract.py`: reads text in pictures, for OCR. Languages are in `%LOCALAPPDATA%\filetoolkit\tessdata`
+- `core/tesseract.py`: reads text in pictures, for OCR. Languages are in `%LOCALAPPDATA%\filetoolkit\tessdata`, or else in the packaged app's own `tessdata`
 - `core/app_files.py`: settings and log, in `%LOCALAPPDATA%\filetoolkit`
 - `core/saved_options.py`: named sets of a tool's options (presets), in settings.json
 - `core/pipeline.py`: `Pipeline`, an operation that runs several tools in a row. `load_pipelines` makes them from settings.json, after the settings are applied
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
 - `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background, `ui/settings.py` is the settings screen, `ui/pipelines.py` the pipeline editor
+- `packaging/`: the PyInstaller recipe (`filetoolkit.spec`), `build.ps1`, the licence copier and `smoke_test.py`. Tools are found while the app runs, so the recipe lists `filetoolkit.operations` explicitly; new operations need no change there
 
 Interfaces call `operation.execute()`, which checks the inputs and then calls `run()`. Given several files, an operation with `max_inputs = 1` runs once per file, so `run()` always gets one. Set `batch = False` if its options only make sense for one file, as in reorder.
 

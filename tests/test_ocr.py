@@ -1,3 +1,5 @@
+import sys
+
 import pikepdf
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -93,8 +95,11 @@ def test_missing_language(make_scan, language):
         Ocr().execute([make_scan((0, 0))], {"language": language})
 
 
-def test_own_language_folder_comes_first():
+def test_own_language_folder_comes_first(tmp_path, monkeypatch):
     assert tesseract.language_folder().parent.name == "Tesseract-OCR"
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)  # as in the packaged app
+    (tmp_path / "tessdata").mkdir()
+    assert tesseract.language_folder() == tmp_path / "tessdata"
     own = tesseract.app_folder() / "tessdata"
     own.mkdir()
     assert tesseract.language_folder() == own

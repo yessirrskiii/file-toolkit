@@ -1,0 +1,19 @@
+File Toolkit
+
+Open "File Toolkit.exe" to use the window. "Add desktop shortcut.bat" puts it on the desktop.
+Keep the files of this folder together: the program needs all of them.
+
+From the terminal, use filetoolkit.exe in this folder, for example:
+
+    .\filetoolkit.exe list
+    .\filetoolkit.exe compress report.pdf
+
+Video and audio need FFmpeg, and OCR needs Tesseract. Install them with:
+
+    winget install --id Gyan.FFmpeg.Essentials
+    winget install --id tesseract-ocr.tesseract
+
+Then reopen the app. The OCR languages English and Italian are included.
+
+Settings, saved options, pipelines and the log are in %LOCALAPPDATA%\filetoolkit.
+The licences of what is included are in the licenses folder.

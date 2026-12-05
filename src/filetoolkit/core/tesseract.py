@@ -3,6 +3,7 @@
 import logging
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -13,9 +14,19 @@ from filetoolkit.core.ffmpeg import NO_WINDOW
 
 
 def language_folder() -> Path:
-    """The app's own folder, or Tesseract's if that doesn't exist. Adding to the latter needs an admin."""
-    own = app_folder() / "tessdata"
-    return own if own.is_dir() else Path(DEPENDENCIES["tesseract"].program()).parent / "tessdata"
+    """The first that exists: the app's own folder, the one packaged with the app, or Tesseract's.
+
+    Adding to Tesseract's folder needs an admin, so it comes last.
+    """
+    for folder in (app_folder() / "tessdata", packaged_folder() / "tessdata"):
+        if folder.is_dir():
+            return folder
+    return Path(DEPENDENCIES["tesseract"].program()).parent / "tessdata"
+
+
+def packaged_folder() -> Path:
+    """Where the files packaged with the .exe are. Running from source, there are none."""
+    return Path(getattr(sys, "_MEIPASS", "nonexistent"))
 
 
 def check_languages(languages: str) -> None:

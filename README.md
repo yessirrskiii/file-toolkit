@@ -41,6 +41,18 @@ filetoolkit compress --help
 
 The result is saved next to the first file. Use `-o folder` to save it elsewhere. Existing files are never overwritten.
 
+## Package
+
+To use the app on a PC without conda, build a folder with `File Toolkit.exe` and `filetoolkit.exe`. It needs PyInstaller, and the OCR language files in `%LOCALAPPDATA%\filetoolkit\tessdata`, which are packaged with it:
+
+```powershell
+conda run -n filetoolkit pip install -e ".[package]"
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+conda run -n filetoolkit python packaging\smoke_test.py
+```
+
+The folder and a zip go to `%LOCALAPPDATA%\filetoolkit-build`, outside OneDrive. The last command checks the packaged app without conda on PATH. FFmpeg and Tesseract aren't packaged: the other PC installs them with winget, as above.
+
 ## Test
 
 ```powershell

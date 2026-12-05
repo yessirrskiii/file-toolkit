@@ -11,6 +11,7 @@ dependencies = ["pikepdf>=10.18", "pillow", "pillow-heif", "pypdfium2", "img2pdf
 
 [project.optional-dependencies]
 dev = ["pytest"]
+package = ["pyinstaller==6.22.3"]
 
 [project.scripts]
 filetoolkit = "filetoolkit.cli.main:main"
