@@ -14,12 +14,14 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
-from filetoolkit.core.base import Operation, Param
+from filetoolkit.core.base import Operation, Param, ToolkitError
+from filetoolkit.core.pages import parse_pages
 from filetoolkit.ui.page_order import PageOrder
 
 
@@ -126,6 +128,7 @@ class OptionsForm(QWidget):
     def __init__(self, operation: Operation, skip: tuple[str, ...] = ()):
         """skip: kinds of parameters to leave out."""
         super().__init__()
+        self.path: Path | None = None  # the first chosen file
         self.fields: dict[str, QWidget] = {}
         self.params = {param.name: param for param in operation.params}
         layout = QFormLayout(self)
@@ -144,9 +147,47 @@ class OptionsForm(QWidget):
             column.addWidget(muted_label(param.help))
             label = param.label or param.name.replace("_", " ").capitalize()
             layout.addRow(label, column)
+        if operation.placeable:
+            place = QPushButton("Place on page…")
+            place.clicked.connect(self.place_by_hand)
+            clear = QPushButton("Clear place")
+            clear.clicked.connect(lambda: [self.fields[name].clear() for name in ("x", "y")])
+            row = QHBoxLayout()
+            row.addWidget(place)
+            row.addWidget(clear)
+            row.addStretch()
+            layout.insertRow(list(self.fields).index("x"), "", row)
+
+    def place_by_hand(self) -> None:
+        """Drag the stamp on the first page to sign, and fill in x, y and width."""
+        from filetoolkit.core.pdf import open_pdf
+        from filetoolkit.ui.place import PlaceDialog
+
+        values = self.values()
+        try:
+            if self.path is None:
+                raise ToolkitError("Add a PDF first.")
+            if not values["image"]:
+                raise ToolkitError("Choose the picture of your signature first.")
+            params = {name: self.params[name].parse(values[name]) for name in values}
+            with open_pdf(self.path) as pdf:
+                count = len(pdf.pages)
+            index = min(parse_pages(params["pages"], count))
+            dialog = PlaceDialog(self.path, index, count, params, self)
+        except ToolkitError as error:
+            QMessageBox.warning(self, "Place on page", str(error))
+            return
+        if self.open_dialog(dialog):
+            for name, value in dialog.place().items():
+                self.fields[name].setText(f"{value:g}")
+
+    def open_dialog(self, dialog) -> bool:
+        """Tests replace this, because exec() waits for a person."""
+        return dialog.exec() == dialog.DialogCode.Accepted
 
     def set_file(self, path: Path | None) -> None:
         """Tell the fields that show pages which PDF is chosen."""
+        self.path = path
         for field in self.fields.values():
             if isinstance(field, PageOrder):
                 field.set_file(path)

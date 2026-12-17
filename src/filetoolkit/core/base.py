@@ -83,6 +83,7 @@ class Operation(ABC):
     batch: bool = True  # with max_inputs 1: given several files, run once for each
     params: tuple[Param, ...] = ()
     requires: tuple[str, ...] = ()  # ids from core/deps.py
+    placeable: bool = False  # the window can place it on a page by hand: see ui/place.py
 
     @abstractmethod
     def run(

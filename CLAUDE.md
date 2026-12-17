@@ -57,7 +57,7 @@ Setup is in `README.md`. Plain `python` may point to another conda env, so alway
 - `core/pipeline.py`: `Pipeline`, an operation that runs several tools in a row. `load_pipelines` makes them from settings.json, after the settings are applied
 - `operations/`: one file per operation
 - `cli/main.py`: the command line
-- `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background, `ui/settings.py` is the settings screen, `ui/pipelines.py` the pipeline editor
+- `ui/window.py`: the window. `ui/widgets.py` has the file list and the options form, `ui/page_order.py` the draggable thumbnails, `ui/job.py` runs operations in the background, `ui/settings.py` is the settings screen, `ui/pipelines.py` the pipeline editor, `ui/place.py` the page on which to drag a signature (for operations with `placeable = True`)
 - `packaging/`: the PyInstaller recipe (`filetoolkit.spec`), `build.ps1`, the licence copier and `smoke_test.py`. Tools are found while the app runs, so the recipe lists `filetoolkit.operations` explicitly; new operations need no change there
 
 Interfaces call `operation.execute()`, which checks the inputs and then calls `run()`. Given several files, an operation with `max_inputs = 1` runs once per file, so `run()` always gets one. Set `batch = False` if its options only make sense for one file, as in reorder.

@@ -54,6 +54,23 @@ def text(pdf: PdfDocument, index: int) -> str:
     return content.translate(_CLEAN)
 
 
+def see_through_picture(data: bytes, scale: float) -> Image:
+    """Render the first page of a PDF in memory, with a transparent background."""
+    import pypdfium2
+
+    with _lock:
+        pdf = pypdfium2.PdfDocument(data)
+        try:
+            page = pdf[0]
+            bitmap = page.render(scale=scale, fill_color=(255, 255, 255, 0))
+            image = bitmap.to_pil().convert("RGBA").copy()
+            bitmap.close()
+            page.close()
+        finally:
+            pdf.close()
+    return image
+
+
 def thumbnail(path: Path, index: int, width: int, height: int) -> Image:
     """Render a page so that it fits in this size."""
     with open_document(path) as pdf:

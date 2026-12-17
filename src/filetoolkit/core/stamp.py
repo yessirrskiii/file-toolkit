@@ -55,9 +55,10 @@ def text_stamp(pdf: pikepdf.Pdf, text: str, opacity: float = 1) -> Stamp:
     return _stamp(pdf, content, width, 0.93 * FONT_SIZE, opacity, Font=Dictionary(F=font))
 
 
-def image_stamp(pdf: pikepdf.Pdf, path: Path, opacity: float = 1) -> Stamp:
+def image_stamp(pdf: pikepdf.Pdf, path: Path, opacity: float = 1, clear_white: bool = False) -> Stamp:
+    """clear_white makes white paper see-through, for a photo or scan of a signature."""
     from pikepdf import Dictionary, Name
-    from PIL import ImageOps
+    from PIL import ImageChops, ImageOps
 
     try:
         with open_image(path) as source:
@@ -65,6 +66,10 @@ def image_stamp(pdf: pikepdf.Pdf, path: Path, opacity: float = 1) -> Stamp:
     except Exception as error:  # Pillow has many kinds of errors for bad images
         raise ToolkitError(f"{path.name} can't be used as an image: {error}") from error
     picture.thumbnail((MAX_PIXELS, MAX_PIXELS))
+    if clear_white:
+        # From fully visible at grey 180 or darker to invisible at 235 or lighter
+        ink = picture.convert("L").point(lambda grey: max(0, min(255, (235 - grey) * 255 // 55)))
+        picture.putalpha(ImageChops.multiply(picture.getchannel("A"), ink))
 
     def store(pixels, space, **keys):
         return pdf.make_stream(
@@ -97,9 +102,32 @@ def _stamp(pdf, content: str, width: float, height: float, opacity: float, **res
     return Stamp(form, width, height)
 
 
+def stack(pdf: pikepdf.Pdf, parts: list[tuple[Stamp, float]], gap: float = 0) -> Stamp:
+    """Put stamps one under the other, centred, each with its own scale."""
+    from pikepdf import Dictionary, Name
+
+    width = max(stamp.width * scale for stamp, scale in parts)
+    height = sum(stamp.height * scale for stamp, scale in parts) + gap * (len(parts) - 1)
+    content, forms, top = [], {}, height
+    for number, (stamp, scale) in enumerate(parts):
+        top -= stamp.height * scale
+        left = (width - stamp.width * scale) / 2
+        content.append(f"q {scale:.5f} 0 0 {scale:.5f} {left:.5f} {top:.5f} cm /S{number} Do Q")
+        forms[f"/S{number}"] = stamp.form
+        top -= gap
+    form = pdf.make_stream(
+        " ".join(content).encode(),
+        Type=Name.XObject,
+        Subtype=Name.Form,
+        BBox=[0, 0, width, height],
+        Resources=Dictionary(XObject=Dictionary(forms)),
+    )
+    return Stamp(form, width, height)
+
+
 def free_size(page: pikepdf.Page) -> tuple[float, float]:
     """Width and height inside the margins, as the reader sees the page."""
-    width, height = _size(page)
+    width, height = page_size(page)
     return max(1, width - 2 * MARGIN), max(1, height - 2 * MARGIN)
 
 
@@ -126,10 +154,23 @@ def draw(page: pikepdf.Page, stamp: Stamp, position: str, scale: float, angle: f
     _add(page, stamp.form, matrix)
 
 
+def draw_at(page: pikepdf.Page, stamp: Stamp, left: float, top: float, scale: float = 1) -> None:
+    """Draw a stamp the right way up, with its top-left corner this far from the page's.
+
+    Distances are in points, as the reader sees the page."""
+    _, height = page_size(page)
+    matrix = (
+        _upright(page)
+        .translated(left, height - top - stamp.height * scale)
+        .scaled(scale, scale)
+    )
+    _add(page, stamp.form, matrix)
+
+
 def cover(pdf: pikepdf.Pdf, page: pikepdf.Page, layer: pikepdf.Page) -> None:
     """Put a page of another PDF over the whole visible part of this one."""
-    width, height = _size(page)
-    layer_width, layer_height = _size(layer)
+    width, height = page_size(page)
+    layer_width, layer_height = page_size(layer)
     form = pdf.copy_foreign(layer.as_form_xobject())
     _add(page, form, _upright(page).scaled(width / layer_width, height / layer_height))
 
@@ -156,7 +197,7 @@ def _add(page, form, matrix) -> None:
     page.contents_add(f"\nQ q {numbers} cm {name} Do Q\n".encode())
 
 
-def _size(page) -> tuple[float, float]:
+def page_size(page) -> tuple[float, float]:
     """Width and height as the reader sees the page."""
     left, bottom, right, top = _visible_box(page)
     size = right - left, top - bottom

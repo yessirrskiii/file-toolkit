@@ -1,6 +1,6 @@
 # File Toolkit
 
-A Windows file app that runs locally, so files never leave the computer. It can compress, merge and split PDFs, extract, delete, rotate or reorder pages, and convert PDFs to and from images and text. It can also add passwords, watermarks and page numbers, and make scans searchable with OCR. Besides PDFs, it converts and compresses images and videos, and converts audio. Use it from a desktop window or the command line.
+A Windows file app that runs locally, so files never leave the computer. It can compress, merge and split PDFs, extract, delete, rotate or reorder pages, and convert PDFs to and from images and text. It can also add passwords, watermarks, page numbers and a picture of your signature, and make scans searchable with OCR. Besides PDFs, it converts and compresses images and videos, and converts audio. Use it from a desktop window or the command line.
 
 ## Download
 
