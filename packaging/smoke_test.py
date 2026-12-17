@@ -95,6 +95,13 @@ app_data.joinpath("filetoolkit", "settings.json").write_text(json.dumps({
 done = run("turn-and-number", str(one), "-o", str(work / "pipeline"))
 check("pipeline", done.returncode == 0 and (work / "pipeline" / "one_rotated_numbered.pdf").exists(), done.stderr)
 
+scribble = Image.new("RGB", (200, 60), "white")
+ImageDraw.Draw(scribble).line([(10, 50), (100, 10), (190, 50)], fill="black", width=6)
+scribble.save(files / "signature.jpg")
+done = run("sign", str(one), "--image", str(files / "signature.jpg"), "--text", "Signed {date}", "--x", "1", "--y", "2")
+signed = files / "one_signed.pdf"
+check("sign", done.returncode == 0 and signed.exists() and "Signed 20" in pdf_text(signed), done.stderr)
+
 photo = files / "photo.heic"
 pillow_heif.from_pillow(Image.new("RGB", (64, 48), "orange")).save(photo)
 done = run("convert-image", str(photo), "--format", "png")
